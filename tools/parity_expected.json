@@ -194,5 +194,29 @@
  {
   "formula": "XLOOKUP(\"apple\",C1:C3,A1:A3,\"\",0,-1)",
   "python": "30"
+ },
+ {
+  "formula": "MAXIFS(A1:A3,C1:C3,\"apple\")",
+  "python": "30"
+ },
+ {
+  "formula": "MINIFS(A1:A3,C1:C3,\"apple\")",
+  "python": "10"
+ },
+ {
+  "formula": "MAXIFS(A1:A3,C1:C3,\"fig\")",
+  "python": "0"
+ },
+ {
+  "formula": "MINIFS(B1:B3,A1:A3,\">15\")",
+  "python": "5"
+ },
+ {
+  "formula": "IFNA(VLOOKUP(99,A1:A3,1,FALSE),\"missing\")",
+  "python": "missing"
+ },
+ {
+  "formula": "IFNA(1/0,\"missing\")",
+  "python": "#DIV/0!"
  }
 ]

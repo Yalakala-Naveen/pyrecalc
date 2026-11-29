@@ -28,6 +28,9 @@ FORMULAS = [
     "XLOOKUP(\"banana\",C1:C3,B1:B3)", "XLOOKUP(\"fig\",C1:C3,B1:B3,\"missing\")",
     "XLOOKUP(25,A1:A3,B1:B3,\"\",-1)", "XLOOKUP(25,A1:A3,B1:B3,\"\",1)",
     "XLOOKUP(\"apple\",C1:C3,A1:A3,\"\",0,-1)",
+    "MAXIFS(A1:A3,C1:C3,\"apple\")", "MINIFS(A1:A3,C1:C3,\"apple\")",
+    "MAXIFS(A1:A3,C1:C3,\"fig\")", "MINIFS(B1:B3,A1:A3,\">15\")",
+    "IFNA(VLOOKUP(99,A1:A3,1,FALSE),\"missing\")", "IFNA(1/0,\"missing\")",
 ]
 
 

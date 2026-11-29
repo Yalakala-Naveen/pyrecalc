@@ -212,7 +212,8 @@
       if (name === "SUMIF") return matched.reduce((s, x) => s + x, 0);
       return matched.length ? matched.reduce((s, x) => s + x, 0) / matched.length : DIV0;
     }
-    if (["SUMIFS", "COUNTIFS", "AVERAGEIFS"].includes(name)) {
+    if (name === "IFNA") { if (argNodes.length !== 2) return VALUE; const v = ev(argNodes[0]); return (isErr(v) && v.__excelError === "#N/A") ? ev(argNodes[1]) : v; }
+    if (["SUMIFS", "COUNTIFS", "AVERAGEIFS", "MAXIFS", "MINIFS"].includes(name)) {
       const lead = name === "COUNTIFS" ? 0 : 1;
       if (argNodes.length < lead + 2 || (argNodes.length - lead) % 2) return VALUE;
       const ranges = [], criteria = [];
@@ -232,6 +233,8 @@
       if (sumVals.length !== ranges[0].length) return VALUE;
       const matched = keep.map((i) => sumVals[i]).filter(isNum);
       if (name === "SUMIFS") return matched.reduce((s, x) => s + x, 0);
+      if (name === "MAXIFS") return matched.length ? Math.max(...matched) : 0;
+      if (name === "MINIFS") return matched.length ? Math.min(...matched) : 0;
       return matched.length ? matched.reduce((s, x) => s + x, 0) / matched.length : DIV0;
     }
     if (name === "XLOOKUP") {

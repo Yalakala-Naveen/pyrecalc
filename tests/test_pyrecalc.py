@@ -132,6 +132,21 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(self.val('=XLOOKUP(-1,A1:A3,B1:B3,"none",-1)', tiers),
                          "none")
 
+    def test_maxifs_minifs_ifna(self):
+        cells = {"A1": 10, "B1": "apple", "A2": 20, "B2": "fig",
+                 "A3": 30, "B3": "apple"}
+        self.assertEqual(self.val('=MAXIFS(A1:A3,B1:B3,"apple")', cells), 30.0)
+        self.assertEqual(self.val('=MINIFS(A1:A3,B1:B3,"apple")', cells), 10.0)
+        # Excel: MAXIFS/MINIFS return 0 when nothing matches (not an error)
+        self.assertEqual(self.val('=MAXIFS(A1:A3,B1:B3,"pear")', cells), 0.0)
+        self.assertEqual(self.val('=MINIFS(A1:A3,B1:B3,"pear")', cells), 0.0)
+        # IFNA catches only #N/A; other errors still propagate
+        self.assertEqual(self.val('=IFNA(VLOOKUP(99,A1:A3,1,FALSE),"missing")',
+                                  cells), "missing")
+        self.assertEqual(self.val('=IFNA(1/0,"missing")', cells),
+                         ExcelError("#DIV/0!"))
+        self.assertEqual(self.val('=IFNA(5,"missing")', cells), 5.0)
+
     def test_approximate_lookups(self):
         # sorted tier table: threshold, label
         cells = {"A1": 0, "B1": "free", "A2": 100, "B2": "pro",

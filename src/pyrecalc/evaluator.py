@@ -249,7 +249,12 @@ class Evaluator:
                 return VALUE
             v = self.eval(arg_nodes[0])
             return self.eval(arg_nodes[1]) if isinstance(v, ExcelError) else v
-        if name in ("SUMIFS", "COUNTIFS", "AVERAGEIFS"):
+        if name == "IFNA":
+            if len(arg_nodes) != 2:
+                return VALUE
+            v = self.eval(arg_nodes[0])
+            return self.eval(arg_nodes[1]) if v == NA else v
+        if name in ("SUMIFS", "COUNTIFS", "AVERAGEIFS", "MAXIFS", "MINIFS"):
             # Multi-criteria aggregation. SUMIFS/AVERAGEIFS take the
             # value range FIRST, then (criteria_range, criteria) pairs;
             # COUNTIFS is pairs only. Ranges stay separate, as in SUMIF.
@@ -288,6 +293,10 @@ class Evaluator:
                        if _is_num(sum_vals[i])]
             if name == "SUMIFS":
                 return sum(matched)
+            if name == "MAXIFS":
+                return max(matched) if matched else 0.0
+            if name == "MINIFS":
+                return min(matched) if matched else 0.0
             return sum(matched) / len(matched) if matched else DIV0
         if name == "XLOOKUP":
             # XLOOKUP(lookup, lookup_array, return_array,

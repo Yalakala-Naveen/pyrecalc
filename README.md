@@ -37,8 +37,8 @@ pyrecalc value model.xlsx "Outputs!C2"
   CONCATENATE, LEN, UPPER, LOWER, LEFT, RIGHT, MID, TRIM, PROPER
 - Criteria aggregation: SUMIF, COUNTIF, AVERAGEIF (Excel criteria
   semantics — operator prefixes like `">=20"` and `"<>apple"`, text
-  compared case-insensitively), SUMIFS, COUNTIFS, AVERAGEIFS and
-  SUMPRODUCT
+  compared case-insensitively), SUMIFS, COUNTIFS, AVERAGEIFS,
+  MAXIFS, MINIFS and SUMPRODUCT; IFNA alongside IFERROR
 - Lookups: VLOOKUP (exact and approximate), XLOOKUP (exact,
   exact-or-next-smaller/larger, last-to-first search, custom
   if-not-found), INDEX and MATCH — including the INDEX+MATCH
