@@ -218,5 +218,53 @@
  {
   "formula": "IFNA(1/0,\"missing\")",
   "python": "#DIV/0!"
+ },
+ {
+  "formula": "IFS(A1>15,\"high\",A1>5,\"mid\")",
+  "python": "mid"
+ },
+ {
+  "formula": "IFS(A2>15,\"high\",A2>5,\"mid\")",
+  "python": "high"
+ },
+ {
+  "formula": "IFS(A1>50,\"high\")",
+  "python": "#N/A"
+ },
+ {
+  "formula": "IFS(TRUE,\"ok\",1/0,\"bad\")",
+  "python": "ok"
+ },
+ {
+  "formula": "SWITCH(C2,\"apple\",\"A\",\"banana\",\"B\",\"other\")",
+  "python": "B"
+ },
+ {
+  "formula": "SWITCH(C1,\"fig\",\"F\",\"other\")",
+  "python": "other"
+ },
+ {
+  "formula": "SWITCH(C1,\"fig\",\"F\")",
+  "python": "#N/A"
+ },
+ {
+  "formula": "TEXTJOIN(\"-\",TRUE,C1:C3)",
+  "python": "apple-banana-apple"
+ },
+ {
+  "formula": "TEXTJOIN(\",\",FALSE,\"a\",\"\",\"b\")",
+  "python": "a,,b"
+ },
+ {
+  "formula": "TEXTJOIN(\",\",TRUE,\"a\",\"\",\"b\")",
+  "python": "a,b"
+ },
+ {
+  "formula": "COUNTBLANK(A1:E1)",
+  "python": "1"
+ },
+ {
+  "formula": "COUNTBLANK(A1:A3)",
+  "python": "0"
  }
 ]

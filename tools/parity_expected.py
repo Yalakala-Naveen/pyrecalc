@@ -31,6 +31,13 @@ FORMULAS = [
     "MAXIFS(A1:A3,C1:C3,\"apple\")", "MINIFS(A1:A3,C1:C3,\"apple\")",
     "MAXIFS(A1:A3,C1:C3,\"fig\")", "MINIFS(B1:B3,A1:A3,\">15\")",
     "IFNA(VLOOKUP(99,A1:A3,1,FALSE),\"missing\")", "IFNA(1/0,\"missing\")",
+    "IFS(A1>15,\"high\",A1>5,\"mid\")", "IFS(A2>15,\"high\",A2>5,\"mid\")",
+    "IFS(A1>50,\"high\")", "IFS(TRUE,\"ok\",1/0,\"bad\")",
+    "SWITCH(C2,\"apple\",\"A\",\"banana\",\"B\",\"other\")",
+    "SWITCH(C1,\"fig\",\"F\",\"other\")", "SWITCH(C1,\"fig\",\"F\")",
+    "TEXTJOIN(\"-\",TRUE,C1:C3)", "TEXTJOIN(\",\",FALSE,\"a\",\"\",\"b\")",
+    "TEXTJOIN(\",\",TRUE,\"a\",\"\",\"b\")", "COUNTBLANK(A1:E1)",
+    "COUNTBLANK(A1:A3)",
 ]
 
 

@@ -32,9 +32,10 @@ pyrecalc value model.xlsx "Outputs!C2"
 - Arithmetic, comparison and concatenation operators, percent, unary minus
 - Cell refs (relative and `$`-absolute), sheet-qualified refs
   (`Inputs!B3`, `'My Sheet'!B3`), ranges (`A1:B5`)
-- SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, IF, IFERROR, ROUND, ROUNDUP,
-  ROUNDDOWN, INT, MOD, ABS, SQRT, POWER, AND, OR, NOT, CONCAT,
-  CONCATENATE, LEN, UPPER, LOWER, LEFT, RIGHT, MID, TRIM, PROPER
+- SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, COUNTBLANK, IF, IFS, SWITCH,
+  IFERROR, ROUND, ROUNDUP, ROUNDDOWN, INT, MOD, ABS, SQRT, POWER, AND,
+  OR, NOT, CONCAT, CONCATENATE, TEXTJOIN, LEN, UPPER, LOWER, LEFT,
+  RIGHT, MID, TRIM, PROPER
 - Criteria aggregation: SUMIF, COUNTIF, AVERAGEIF (Excel criteria
   semantics — operator prefixes like `">=20"` and `"<>apple"`, text
   compared case-insensitively), SUMIFS, COUNTIFS, AVERAGEIFS,
@@ -65,7 +66,7 @@ generated workbooks. The wedge pyrecalc serves first is that check:
 ## Development
 
 ```bash
-python -m unittest discover -s tests   # 18 tests, generated-workbook fixtures
+python -m unittest discover -s tests   # 20 tests, generated-workbook fixtures
 ```
 
 MIT © Naveen Yalakala

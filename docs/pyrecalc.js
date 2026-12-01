@@ -213,6 +213,28 @@
       return matched.length ? matched.reduce((s, x) => s + x, 0) / matched.length : DIV0;
     }
     if (name === "IFNA") { if (argNodes.length !== 2) return VALUE; const v = ev(argNodes[0]); return (isErr(v) && v.__excelError === "#N/A") ? ev(argNodes[1]) : v; }
+    if (name === "IFS") {
+      if (argNodes.length < 2 || argNodes.length % 2) return VALUE;
+      for (let i = 0; i < argNodes.length; i += 2) {
+        const cond = ev(argNodes[i]); if (isErr(cond)) return cond;
+        const truthy = typeof cond === "boolean" ? cond : (isNum(toNum(cond)) ? toNum(cond) !== 0 : false);
+        if (truthy) return ev(argNodes[i + 1]);
+      }
+      return NA;
+    }
+    if (name === "SWITCH") {
+      if (argNodes.length < 3) return VALUE;
+      const expr = ev(argNodes[0]); if (isErr(expr)) return expr;
+      const pairs = argNodes.length - 1;
+      const hasDefault = pairs % 2 === 1;
+      const pairCount = hasDefault ? pairs - 1 : pairs;
+      for (let i = 1; i < 1 + pairCount; i += 2) {
+        const mv = ev(argNodes[i]); if (isErr(mv)) return mv;
+        if (criteriaMatch(mv, expr)) return ev(argNodes[i + 1]);
+      }
+      if (hasDefault) return ev(argNodes[argNodes.length - 1]);
+      return NA;
+    }
     if (["SUMIFS", "COUNTIFS", "AVERAGEIFS", "MAXIFS", "MINIFS"].includes(name)) {
       const lead = name === "COUNTIFS" ? 0 : 1;
       if (argNodes.length < lead + 2 || (argNodes.length - lead) % 2) return VALUE;
@@ -334,6 +356,18 @@
       case "MAX": return nums.length ? Math.max(...nums) : 0;
       case "COUNT": return nums.length;
       case "COUNTA": return flat.filter((v) => v !== null && v !== undefined && v !== "").length;
+      case "COUNTBLANK": return flat.filter((v) => v === null || v === undefined || v === "").length;
+      case "TEXTJOIN": {
+        if (args.length < 3) return VALUE;
+        const delim = toText(args[0]); if (isErr(delim)) return delim;
+        const ignore = typeof args[1] === "boolean" ? args[1] : isNum(args[1]) ? args[1] !== 0 : null;
+        if (ignore === null) return VALUE;
+        let texts = flatten(args.slice(2)).map((v) => toText(v));
+        if (texts.some(isErr)) return VALUE;
+        texts = texts.map(String);
+        if (ignore) texts = texts.filter((t) => t !== "");
+        return texts.join(delim);
+      }
       case "ROUND": case "ROUNDUP": case "ROUNDDOWN": {
         if (args.length !== 2) return VALUE;
         const x = toNum(args[0]), d = toNum(args[1]); if (isErr(x) || isErr(d)) return isErr(x) ? x : d;

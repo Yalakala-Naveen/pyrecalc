@@ -254,6 +254,43 @@ class Evaluator:
                 return VALUE
             v = self.eval(arg_nodes[0])
             return self.eval(arg_nodes[1]) if v == NA else v
+        if name == "IFS":
+            # IFS(cond1, value1, [cond2, value2, ...]) — first true
+            # condition wins; no true condition is #N/A, never a
+            # silent FALSE. Lazy: later branches are not evaluated
+            # once a condition matches.
+            if len(arg_nodes) < 2 or len(arg_nodes) % 2:
+                return VALUE
+            for i in range(0, len(arg_nodes), 2):
+                cond = self.eval(arg_nodes[i])
+                if isinstance(cond, ExcelError):
+                    return cond
+                truthy = cond if isinstance(cond, bool) else (
+                    _to_num(cond) not in (0.0,) if _is_num(_to_num(cond)) else False)
+                if truthy:
+                    return self.eval(arg_nodes[i + 1])
+            return NA
+        if name == "SWITCH":
+            # SWITCH(expr, match1, result1, ..., [default]) — exact
+            # match (text case-insensitive, like Excel); an unmatched
+            # expression with no default is #N/A. Lazy like IFS.
+            if len(arg_nodes) < 3:
+                return VALUE
+            expr = self.eval(arg_nodes[0])
+            if isinstance(expr, ExcelError):
+                return expr
+            pairs = len(arg_nodes) - 1
+            has_default = pairs % 2 == 1
+            pair_count = pairs - 1 if has_default else pairs
+            for i in range(1, 1 + pair_count, 2):
+                mv = self.eval(arg_nodes[i])
+                if isinstance(mv, ExcelError):
+                    return mv
+                if _criteria_match(mv, expr):
+                    return self.eval(arg_nodes[i + 1])
+            if has_default:
+                return self.eval(arg_nodes[-1])
+            return NA
         if name in ("SUMIFS", "COUNTIFS", "AVERAGEIFS", "MAXIFS", "MINIFS"):
             # Multi-criteria aggregation. SUMIFS/AVERAGEIFS take the
             # value range FIRST, then (criteria_range, criteria) pairs;
@@ -535,6 +572,25 @@ class Evaluator:
             return float(len(nums))
         if name == "COUNTA":
             return float(len([v for v in flat if v is not None and v != ""]))
+        if name == "COUNTBLANK":
+            return float(len([v for v in flat if v is None or v == ""]))
+        if name == "TEXTJOIN":
+            if len(args) < 3:
+                return VALUE
+            delim = _to_text(args[0])
+            if isinstance(delim, ExcelError):
+                return delim
+            ignore = args[1] if isinstance(args[1], bool) else (
+                float(args[1]) != 0.0 if _is_num(args[1]) else None)
+            if ignore is None:
+                return VALUE
+            parts = [_to_text(v) for v in _flatten(args[2:])]
+            if any(isinstance(p, ExcelError) for p in parts):
+                return VALUE
+            texts = [str(p) for p in parts]
+            if ignore:
+                texts = [t for t in texts if t != ""]
+            return str(delim).join(texts)
         if name == "ROUND":
             if len(args) != 2 or not _is_num(args[0]) or not _is_num(args[1]):
                 return VALUE

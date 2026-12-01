@@ -147,6 +147,34 @@ class EvaluatorTests(unittest.TestCase):
                          ExcelError("#DIV/0!"))
         self.assertEqual(self.val('=IFNA(5,"missing")', cells), 5.0)
 
+    def test_ifs_switch_textjoin_countblank(self):
+        cells = {"A1": 10, "B1": "apple", "A2": 20, "B2": "fig",
+                 "A3": 30, "B3": "apple"}
+        # IFS: first true condition wins; none true is #N/A, not FALSE
+        self.assertEqual(self.val('=IFS(A1>15,"high",A1>5,"mid")', cells), "mid")
+        self.assertEqual(self.val('=IFS(A2>15,"high",A2>5,"mid")', cells), "high")
+        self.assertEqual(self.val('=IFS(A1>50,"high")', cells),
+                         ExcelError("#N/A"))
+        # IFS is lazy: a matched branch never touches a later error
+        self.assertEqual(self.val('=IFS(TRUE,"ok",1/0,"bad")', cells), "ok")
+        # SWITCH: exact match, default, and #N/A without a default
+        self.assertEqual(self.val('=SWITCH(B2,"apple","A","fig","F","other")',
+                                  cells), "F")
+        self.assertEqual(self.val('=SWITCH(B2,"pear","P","other")', cells),
+                         "other")
+        self.assertEqual(self.val('=SWITCH(B2,"pear","P")', cells),
+                         ExcelError("#N/A"))
+        # TEXTJOIN over a range and with explicit empty strings
+        self.assertEqual(self.val('=TEXTJOIN("-",TRUE,B1:B3)', cells),
+                         "apple-fig-apple")
+        self.assertEqual(self.val('=TEXTJOIN(",",FALSE,"a","","b")', cells),
+                         "a,,b")
+        self.assertEqual(self.val('=TEXTJOIN(",",TRUE,"a","","b")', cells),
+                         "a,b")
+        # COUNTBLANK counts empty cells inside a range (C1 is unset)
+        self.assertEqual(self.val('=COUNTBLANK(A1:C1)', cells), 1.0)
+        self.assertEqual(self.val('=COUNTBLANK(A1:A3)', cells), 0.0)
+
     def test_approximate_lookups(self):
         # sorted tier table: threshold, label
         cells = {"A1": 0, "B1": "free", "A2": 100, "B2": "pro",
