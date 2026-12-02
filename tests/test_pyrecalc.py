@@ -220,6 +220,26 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(self.val('=PROPER("jane doe")'), "Jane Doe")
         self.assertEqual(self.val('=LOWER("AB")'), "ab")
 
+    def test_textbefore_textafter_substitute_replace(self):
+        self.assertEqual(self.val('=TEXTBEFORE("a/b/c","/")'), "a")
+        self.assertEqual(self.val('=TEXTBEFORE("a/b/c","/",2)'), "a/b")
+        self.assertEqual(self.val('=TEXTBEFORE("a/b/c","/",-1)'), "a/b")
+        self.assertEqual(self.val('=TEXTBEFORE("abc","x")'), ExcelError("#N/A"))
+        self.assertEqual(self.val('=TEXTBEFORE("abc","x",1,0,0,"none")'), "none")
+        self.assertEqual(self.val('=TEXTBEFORE("abc","x",1,0,1)'), "abc")
+        self.assertEqual(self.val('=TEXTBEFORE("A/B","b",1,1)'), "A/")
+        self.assertEqual(self.val('=TEXTAFTER("a/b/c","/")'), "b/c")
+        self.assertEqual(self.val('=TEXTAFTER("a/b/c","/",-1)'), "c")
+        self.assertEqual(self.val('=TEXTAFTER("user@host","@")'), "host")
+        self.assertEqual(self.val('=TEXTAFTER("abc","x",1,0,1)'), "")
+        self.assertEqual(self.val('=SUBSTITUTE("aaa","a","b")'), "bbb")
+        self.assertEqual(self.val('=SUBSTITUTE("aaa","a","b",2)'), "aba")
+        self.assertEqual(self.val('=SUBSTITUTE("a-b-c","-","")'), "abc")
+        self.assertEqual(self.val('=SUBSTITUTE("abc","","x")'), "abc")
+        self.assertEqual(self.val('=REPLACE("abcdef",2,3,"X")'), "aXef")
+        self.assertEqual(self.val('=REPLACE("abc",5,0,"d")'), "abcd")
+        self.assertEqual(self.val('=REPLACE("abc",0,1,"x")'), ExcelError("#VALUE!"))
+
     def test_errors_are_values(self):
         self.assertEqual(self.val("=1/0"), ExcelError("#DIV/0!"))
         self.assertEqual(self.val("=NOSUCHFN(1)"), ExcelError("#NAME?"))

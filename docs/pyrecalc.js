@@ -187,6 +187,30 @@
     return { "=": a === b, "<>": a !== b, "<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b }[op];
   }
 
+  function textBeforeAfter(isBefore, args) {
+    if (args.length < 2 || args.length > 6) return VALUE;
+    const t = toText(args[0]); if (isErr(t)) return t;
+    const d = toText(args[1]); if (isErr(d)) return d;
+    let inst = 1, matchMode = 0, matchEnd = 0;
+    if (args.length >= 3) { const n = toNum(args[2]); if (isErr(n)) return n; inst = Math.trunc(n); }
+    if (args.length >= 4) { const n = toNum(args[3]); if (isErr(n)) return n; matchMode = Math.trunc(n); }
+    if (args.length >= 5) { const n = toNum(args[4]); if (isErr(n)) return n; matchEnd = Math.trunc(n); }
+    if (inst === 0) return VALUE;
+    if (d === "") return isBefore ? (inst > 0 ? "" : t) : (inst > 0 ? t : "");
+    const hay = matchMode === 1 ? t.toLowerCase() : t;
+    const needle = matchMode === 1 ? d.toLowerCase() : d;
+    const occ = []; let pos = 0;
+    while (true) { const i = hay.indexOf(needle, pos); if (i < 0) break; occ.push(i); pos = i + Math.max(1, needle.length); }
+    let idx = null;
+    if (inst > 0 && inst <= occ.length) idx = occ[inst - 1];
+    if (inst < 0 && occ.length + inst >= 0) idx = occ[occ.length + inst];
+    if (idx === null) {
+      if (matchEnd === 1) return isBefore ? t : "";
+      return args.length >= 6 ? args[5] : NA;
+    }
+    return isBefore ? t.slice(0, idx) : t.slice(idx + d.length);
+  }
+
   function evalCall(name, argNodes, resolve, resolveRange) {
     const ev = (n) => evaluate(n, resolve, resolveRange);
     if (name === "IF") {
@@ -388,6 +412,32 @@
         return name === "LEFT" ? t.slice(0, n) : t.slice(Math.max(0, t.length - n));
       }
       case "MID": { const t = toText(args[0]); if (isErr(t)) return t; const s = toNum(args[1]), n = toNum(args[2]); if (isErr(s) || isErr(n)) return VALUE; return t.slice(Math.max(0, s - 1), Math.max(0, s - 1) + n); }
+      case "TEXTBEFORE": return textBeforeAfter(true, args);
+      case "TEXTAFTER": return textBeforeAfter(false, args);
+      case "SUBSTITUTE": {
+        if (args.length < 3 || args.length > 4) return VALUE;
+        const t = toText(args[0]); if (isErr(t)) return t;
+        const o = toText(args[1]); if (isErr(o)) return o;
+        const nw = toText(args[2]); if (isErr(nw)) return nw;
+        if (o === "") return t;
+        if (args.length === 4) {
+          const n = toNum(args[3]); if (isErr(n)) return n;
+          const inst = Math.trunc(n); if (inst < 1) return VALUE;
+          let pos = 0, count = 0, idx = -1;
+          while (true) { const i = t.indexOf(o, pos); if (i < 0) break; count++; if (count === inst) { idx = i; break; } pos = i + o.length; }
+          return idx < 0 ? t : t.slice(0, idx) + nw + t.slice(idx + o.length);
+        }
+        return t.split(o).join(nw);
+      }
+      case "REPLACE": {
+        if (args.length !== 4) return VALUE;
+        const t = toText(args[0]); if (isErr(t)) return t;
+        const s = toNum(args[1]), n = toNum(args[2]); if (isErr(s) || isErr(n)) return VALUE;
+        const start = Math.trunc(s), cnt = Math.trunc(n);
+        if (start < 1 || cnt < 0) return VALUE;
+        const nw = toText(args[3]); if (isErr(nw)) return nw;
+        return t.slice(0, start - 1) + nw + t.slice(start - 1 + cnt);
+      }
       case "TRIM": { const t = toText(args[0]); return isErr(t) ? t : t.trim().replace(/ +/g, " "); }
       case "PROPER": { const t = toText(args[0]); return isErr(t) ? t : t.toLowerCase().replace(/(^|[^A-Za-z])([a-z])/g, (m, p, c) => p + c.toUpperCase()); }
       case "NA": return NA;

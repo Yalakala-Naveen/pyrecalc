@@ -660,6 +660,102 @@ class Evaluator:
             if start < 1 or count < 0:
                 return VALUE
             return str(t)[start - 1:start - 1 + count]
+        if name in ("TEXTBEFORE", "TEXTAFTER"):
+            # TEXTBEFORE/AFTER(text, delimiter, [instance_num],
+            # [match_mode], [match_end], [if_not_found]) — Excel 365
+            # text extraction. instance_num counts from the start, or
+            # from the end when negative; match_mode 1 is a
+            # case-insensitive search; match_end 1 treats the end of
+            # the text as a delimiter instead of an error; a miss with
+            # neither is #N/A (or if_not_found when supplied).
+            if len(args) < 2 or len(args) > 6:
+                return VALUE
+            t, d = _to_text(args[0]), _to_text(args[1])
+            if isinstance(t, ExcelError):
+                return t
+            if isinstance(d, ExcelError):
+                return d
+            t, d = str(t), str(d)
+            inst, match_mode, match_end = 1, 0, 0
+            for slot, raw in enumerate(args[2:5]):
+                if not _is_num(raw):
+                    return VALUE
+                if slot == 0:
+                    inst = int(raw)  # type: ignore[arg-type]
+                elif slot == 1:
+                    match_mode = int(raw)  # type: ignore[arg-type]
+                else:
+                    match_end = int(raw)  # type: ignore[arg-type]
+            if inst == 0:
+                return VALUE
+            before = name == "TEXTBEFORE"
+            if d == "":
+                return ("" if inst > 0 else t) if before else (t if inst > 0 else "")
+            hay = t.casefold() if match_mode == 1 else t
+            needle = d.casefold() if match_mode == 1 else d
+            occ: list[int] = []
+            pos = 0
+            while True:
+                i = hay.find(needle, pos)
+                if i < 0:
+                    break
+                occ.append(i)
+                pos = i + max(1, len(needle))
+            idx: int | None = None
+            if 0 < inst <= len(occ):
+                idx = occ[inst - 1]
+            elif inst < 0 and len(occ) + inst >= 0:
+                idx = occ[len(occ) + inst]
+            if idx is None:
+                if match_end == 1:
+                    return t if before else ""
+                return args[5] if len(args) == 6 else NA
+            return t[:idx] if before else t[idx + len(d):]
+        if name == "SUBSTITUTE":
+            # SUBSTITUTE(text, old, new, [instance_num]) — case-sensitive;
+            # an empty old text changes nothing (Excel returns the text).
+            if len(args) not in (3, 4):
+                return VALUE
+            t, old, new = _to_text(args[0]), _to_text(args[1]), _to_text(args[2])
+            for v in (t, old, new):
+                if isinstance(v, ExcelError):
+                    return v
+            t, old, new = str(t), str(old), str(new)
+            if old == "":
+                return t
+            if len(args) == 4:
+                if not _is_num(args[3]):
+                    return VALUE
+                inst = int(args[3])  # type: ignore[arg-type]
+                if inst < 1:
+                    return VALUE
+                pos, count, idx = 0, 0, -1
+                while True:
+                    i = t.find(old, pos)
+                    if i < 0:
+                        break
+                    count += 1
+                    if count == inst:
+                        idx = i
+                        break
+                    pos = i + len(old)
+                return t if idx < 0 else t[:idx] + new + t[idx + len(old):]
+            return t.replace(old, new)
+        if name == "REPLACE":
+            # REPLACE(old_text, start_num, num_chars, new_text) —
+            # 1-based; a start past the end appends.
+            if len(args) != 4 or not _is_num(args[1]) or not _is_num(args[2]):
+                return VALUE
+            t, new = _to_text(args[0]), _to_text(args[3])
+            if isinstance(t, ExcelError):
+                return t
+            if isinstance(new, ExcelError):
+                return new
+            start, count = int(args[1]), int(args[2])  # type: ignore[arg-type]
+            if start < 1 or count < 0:
+                return VALUE
+            t = str(t)
+            return t[:start - 1] + str(new) + t[start - 1 + count:]
         if name == "TRIM":
             t = _to_text(args[0]) if len(args) == 1 else VALUE
             if isinstance(t, ExcelError):

@@ -38,6 +38,11 @@ FORMULAS = [
     "TEXTJOIN(\"-\",TRUE,C1:C3)", "TEXTJOIN(\",\",FALSE,\"a\",\"\",\"b\")",
     "TEXTJOIN(\",\",TRUE,\"a\",\"\",\"b\")", "COUNTBLANK(A1:E1)",
     "COUNTBLANK(A1:A3)",
+    "TEXTBEFORE(C2,\"a\")", "TEXTBEFORE(\"a/b/c\",\"/\",2)",
+    "TEXTBEFORE(C1,\"z\")", "TEXTBEFORE(C1,\"z\",1,0,0,\"none\")",
+    "TEXTAFTER(C1,\"p\")", "TEXTAFTER(C2,\"n\")",
+    "TEXTAFTER(C2,\"z\",1,0,1)", "SUBSTITUTE(C1,\"p\",\"P\")",
+    "SUBSTITUTE(C2,\"a\",\"\",2)", "REPLACE(C1,2,3,\"X\")",
 ]
 
 

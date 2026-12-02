@@ -34,8 +34,8 @@ pyrecalc value model.xlsx "Outputs!C2"
   (`Inputs!B3`, `'My Sheet'!B3`), ranges (`A1:B5`)
 - SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, COUNTBLANK, IF, IFS, SWITCH,
   IFERROR, ROUND, ROUNDUP, ROUNDDOWN, INT, MOD, ABS, SQRT, POWER, AND,
-  OR, NOT, CONCAT, CONCATENATE, TEXTJOIN, LEN, UPPER, LOWER, LEFT,
-  RIGHT, MID, TRIM, PROPER
+  OR, NOT, CONCAT, CONCATENATE, TEXTJOIN, TEXTBEFORE, TEXTAFTER,
+  SUBSTITUTE, REPLACE, LEN, UPPER, LOWER, LEFT, RIGHT, MID, TRIM, PROPER
 - Criteria aggregation: SUMIF, COUNTIF, AVERAGEIF (Excel criteria
   semantics — operator prefixes like `">=20"` and `"<>apple"`, text
   compared case-insensitively), SUMIFS, COUNTIFS, AVERAGEIFS,

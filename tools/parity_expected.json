@@ -266,5 +266,45 @@
  {
   "formula": "COUNTBLANK(A1:A3)",
   "python": "0"
+ },
+ {
+  "formula": "TEXTBEFORE(C2,\"a\")",
+  "python": "b"
+ },
+ {
+  "formula": "TEXTBEFORE(\"a/b/c\",\"/\",2)",
+  "python": "a/b"
+ },
+ {
+  "formula": "TEXTBEFORE(C1,\"z\")",
+  "python": "#N/A"
+ },
+ {
+  "formula": "TEXTBEFORE(C1,\"z\",1,0,0,\"none\")",
+  "python": "none"
+ },
+ {
+  "formula": "TEXTAFTER(C1,\"p\")",
+  "python": "ple"
+ },
+ {
+  "formula": "TEXTAFTER(C2,\"n\")",
+  "python": "ana"
+ },
+ {
+  "formula": "TEXTAFTER(C2,\"z\",1,0,1)",
+  "python": ""
+ },
+ {
+  "formula": "SUBSTITUTE(C1,\"p\",\"P\")",
+  "python": "aPPle"
+ },
+ {
+  "formula": "SUBSTITUTE(C2,\"a\",\"\",2)",
+  "python": "banna"
+ },
+ {
+  "formula": "REPLACE(C1,2,3,\"X\")",
+  "python": "aXe"
  }
 ]
