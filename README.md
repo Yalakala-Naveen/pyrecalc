@@ -35,7 +35,8 @@ pyrecalc value model.xlsx "Outputs!C2"
 - SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, COUNTBLANK, IF, IFS, SWITCH,
   IFERROR, ROUND, ROUNDUP, ROUNDDOWN, INT, MOD, ABS, SQRT, POWER, AND,
   OR, NOT, CONCAT, CONCATENATE, TEXTJOIN, TEXTBEFORE, TEXTAFTER,
-  SUBSTITUTE, REPLACE, LEN, UPPER, LOWER, LEFT, RIGHT, MID, TRIM, PROPER
+  SUBSTITUTE, REPLACE, FIND, SEARCH, EXACT, REPT, LEN, UPPER, LOWER,
+  LEFT, RIGHT, MID, TRIM, PROPER
 - Criteria aggregation: SUMIF, COUNTIF, AVERAGEIF (Excel criteria
   semantics — operator prefixes like `">=20"` and `"<>apple"`, text
   compared case-insensitively), SUMIFS, COUNTIFS, AVERAGEIFS,
@@ -66,7 +67,7 @@ generated workbooks. The wedge pyrecalc serves first is that check:
 ## Development
 
 ```bash
-python -m unittest discover -s tests   # 20 tests, generated-workbook fixtures
+python -m unittest discover -s tests   # 22 tests, generated-workbook fixtures
 ```
 
 MIT © Naveen Yalakala

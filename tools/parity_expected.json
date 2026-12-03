@@ -306,5 +306,61 @@
  {
   "formula": "REPLACE(C1,2,3,\"X\")",
   "python": "aXe"
+ },
+ {
+  "formula": "FIND(\"p\",C1)",
+  "python": "2"
+ },
+ {
+  "formula": "FIND(\"P\",C1)",
+  "python": "#VALUE!"
+ },
+ {
+  "formula": "FIND(\"a\",C2,3)",
+  "python": "4"
+ },
+ {
+  "formula": "FIND(\"\",C1)",
+  "python": "1"
+ },
+ {
+  "formula": "SEARCH(\"P\",C1)",
+  "python": "2"
+ },
+ {
+  "formula": "SEARCH(\"b?nana\",C2)",
+  "python": "1"
+ },
+ {
+  "formula": "SEARCH(\"*nan*\",C2)",
+  "python": "1"
+ },
+ {
+  "formula": "SEARCH(\"z*\",C1)",
+  "python": "#VALUE!"
+ },
+ {
+  "formula": "EXACT(C1,\"apple\")",
+  "python": "TRUE"
+ },
+ {
+  "formula": "EXACT(C1,\"Apple\")",
+  "python": "FALSE"
+ },
+ {
+  "formula": "EXACT(A1,10)",
+  "python": "TRUE"
+ },
+ {
+  "formula": "REPT(\"ab\",3)",
+  "python": "ababab"
+ },
+ {
+  "formula": "REPT(C1,0)",
+  "python": ""
+ },
+ {
+  "formula": "REPT(\"x\",-1)",
+  "python": "#VALUE!"
  }
 ]

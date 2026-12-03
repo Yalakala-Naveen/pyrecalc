@@ -438,6 +438,41 @@
         const nw = toText(args[3]); if (isErr(nw)) return nw;
         return t.slice(0, start - 1) + nw + t.slice(start - 1 + cnt);
       }
+      case "FIND": case "SEARCH": {
+        if (args.length < 2 || args.length > 3) return VALUE;
+        const nd = toText(args[0]); if (isErr(nd)) return nd;
+        const hy = toText(args[1]); if (isErr(hy)) return hy;
+        let start = 1;
+        if (args.length === 3) { const s = toNum(args[2]); if (isErr(s)) return VALUE; start = Math.trunc(s); }
+        if (start < 1 || start > hy.length + 1) return VALUE;
+        if (nd === "") return start;
+        if (name === "FIND") { const i = hy.indexOf(nd, start - 1); return i >= 0 ? i + 1 : VALUE; }
+        const esc = (c) => c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        let pat = "";
+        for (let j = 0; j < nd.length; j++) {
+          const c = nd[j];
+          if (c === "~" && j + 1 < nd.length && "?*~".includes(nd[j + 1])) { pat += esc(nd[j + 1]); j++; }
+          else if (c === "?") pat += "[\\s\\S]";
+          else if (c === "*") pat += "[\\s\\S]*";
+          else pat += esc(c);
+        }
+        const m = new RegExp(pat, "i").exec(hy.slice(start - 1));
+        return m ? start + m.index : VALUE;
+      }
+      case "EXACT": {
+        if (args.length !== 2) return VALUE;
+        const a = toText(args[0]); if (isErr(a)) return a;
+        const b = toText(args[1]); if (isErr(b)) return b;
+        return String(a) === String(b);
+      }
+      case "REPT": {
+        if (args.length !== 2) return VALUE;
+        const t = toText(args[0]); if (isErr(t)) return t;
+        const n = toNum(args[1]); if (isErr(n)) return VALUE;
+        const times = Math.trunc(n); if (times < 0) return VALUE;
+        const out = String(t).repeat(times);
+        return out.length <= 32767 ? out : VALUE;
+      }
       case "TRIM": { const t = toText(args[0]); return isErr(t) ? t : t.trim().replace(/ +/g, " "); }
       case "PROPER": { const t = toText(args[0]); return isErr(t) ? t : t.toLowerCase().replace(/(^|[^A-Za-z])([a-z])/g, (m, p, c) => p + c.toUpperCase()); }
       case "NA": return NA;

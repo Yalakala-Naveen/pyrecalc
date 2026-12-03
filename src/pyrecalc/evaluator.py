@@ -756,6 +756,75 @@ class Evaluator:
                 return VALUE
             t = str(t)
             return t[:start - 1] + str(new) + t[start - 1 + count:]
+        if name in ("FIND", "SEARCH"):
+            # FIND/SEARCH(find_text, within_text, [start_num]) — the
+            # 1-based position of the first match at or after start_num,
+            # #VALUE! when there is none. FIND is case-sensitive with no
+            # wildcards; SEARCH is case-insensitive and treats ? as any
+            # single character and * as any run (a literal ?, * or ~ is
+            # escaped with a leading ~).
+            if len(args) not in (2, 3):
+                return VALUE
+            needle, hay = _to_text(args[0]), _to_text(args[1])
+            if isinstance(needle, ExcelError):
+                return needle
+            if isinstance(hay, ExcelError):
+                return hay
+            needle, hay = str(needle), str(hay)
+            start = 1
+            if len(args) == 3:
+                if not _is_num(args[2]):
+                    return VALUE
+                start = int(args[2])  # type: ignore[arg-type]
+            if start < 1 or start > len(hay) + 1:
+                return VALUE
+            if needle == "":
+                return float(start)
+            if name == "FIND":
+                i = hay.find(needle, start - 1)
+                return float(i + 1) if i >= 0 else VALUE
+            pat: list[str] = []
+            j = 0
+            while j < len(needle):
+                c = needle[j]
+                if c == "~" and j + 1 < len(needle) and needle[j + 1] in "?*~":
+                    pat.append(re.escape(needle[j + 1]))
+                    j += 2
+                elif c == "?":
+                    pat.append(".")
+                    j += 1
+                elif c == "*":
+                    pat.append(".*")
+                    j += 1
+                else:
+                    pat.append(re.escape(c))
+                    j += 1
+            m = re.search("".join(pat), hay[start - 1:],
+                          re.IGNORECASE | re.DOTALL)
+            return float(start + m.start()) if m else VALUE
+        if name == "EXACT":
+            # EXACT(text1, text2) — case-sensitive equality; numbers
+            # compare by their text form, as Excel compares them.
+            if len(args) != 2:
+                return VALUE
+            a, b = _to_text(args[0]), _to_text(args[1])
+            if isinstance(a, ExcelError):
+                return a
+            if isinstance(b, ExcelError):
+                return b
+            return str(a) == str(b)
+        if name == "REPT":
+            # REPT(text, times) — Excel caps the result at 32,767 chars.
+            if len(args) != 2 or not _is_num(args[1]):
+                return VALUE
+            t = _to_text(args[0])
+            if isinstance(t, ExcelError):
+                return t
+            n = int(args[1])  # type: ignore[arg-type]
+            if n < 0:
+                return VALUE
+            out = str(t) * n
+            return out if len(out) <= 32767 else VALUE
         if name == "TRIM":
             t = _to_text(args[0]) if len(args) == 1 else VALUE
             if isinstance(t, ExcelError):

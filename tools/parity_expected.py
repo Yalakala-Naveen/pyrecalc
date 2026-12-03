@@ -43,6 +43,11 @@ FORMULAS = [
     "TEXTAFTER(C1,\"p\")", "TEXTAFTER(C2,\"n\")",
     "TEXTAFTER(C2,\"z\",1,0,1)", "SUBSTITUTE(C1,\"p\",\"P\")",
     "SUBSTITUTE(C2,\"a\",\"\",2)", "REPLACE(C1,2,3,\"X\")",
+    "FIND(\"p\",C1)", "FIND(\"P\",C1)", "FIND(\"a\",C2,3)",
+    "FIND(\"\",C1)", "SEARCH(\"P\",C1)", "SEARCH(\"b?nana\",C2)",
+    "SEARCH(\"*nan*\",C2)", "SEARCH(\"z*\",C1)", "EXACT(C1,\"apple\")",
+    "EXACT(C1,\"Apple\")", "EXACT(A1,10)", "REPT(\"ab\",3)",
+    "REPT(C1,0)", "REPT(\"x\",-1)",
 ]
 
 

@@ -240,6 +240,25 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(self.val('=REPLACE("abc",5,0,"d")'), "abcd")
         self.assertEqual(self.val('=REPLACE("abc",0,1,"x")'), ExcelError("#VALUE!"))
 
+    def test_find_search_exact_rept(self):
+        cells = {"A1": 10, "C1": "apple", "C2": "banana"}
+        self.assertEqual(self.val('=FIND("p",C1)', cells), 2.0)
+        self.assertEqual(self.val('=FIND("P",C1)', cells), ExcelError("#VALUE!"))
+        self.assertEqual(self.val('=FIND("a",C2,3)', cells), 4.0)
+        self.assertEqual(self.val('=FIND("a",C1,10)', cells), ExcelError("#VALUE!"))
+        self.assertEqual(self.val('=FIND("",C1)', cells), 1.0)
+        self.assertEqual(self.val('=SEARCH("P",C1)', cells), 2.0)
+        self.assertEqual(self.val('=SEARCH("b?nana",C2)', cells), 1.0)
+        self.assertEqual(self.val('=SEARCH("*nan*",C2)', cells), 1.0)
+        self.assertEqual(self.val('=SEARCH("z*",C1)', cells), ExcelError("#VALUE!"))
+        self.assertEqual(self.val('=SEARCH("~*",C1)', cells), ExcelError("#VALUE!"))
+        self.assertEqual(self.val('=EXACT(C1,"apple")', cells), True)
+        self.assertEqual(self.val('=EXACT(C1,"Apple")', cells), False)
+        self.assertEqual(self.val('=EXACT(A1,10)', cells), True)
+        self.assertEqual(self.val('=REPT("ab",3)', cells), "ababab")
+        self.assertEqual(self.val('=REPT(C1,0)', cells), "")
+        self.assertEqual(self.val('=REPT("x",-1)', cells), ExcelError("#VALUE!"))
+
     def test_errors_are_values(self):
         self.assertEqual(self.val("=1/0"), ExcelError("#DIV/0!"))
         self.assertEqual(self.val("=NOSUCHFN(1)"), ExcelError("#NAME?"))
