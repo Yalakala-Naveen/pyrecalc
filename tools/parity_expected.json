@@ -362,5 +362,81 @@
  {
   "formula": "REPT(\"x\",-1)",
   "python": "#VALUE!"
+ },
+ {
+  "formula": "VALUE(\"1,234.5\")",
+  "python": "1234.5"
+ },
+ {
+  "formula": "VALUE(\"50%\")",
+  "python": "0.5"
+ },
+ {
+  "formula": "VALUE(\"$1,200\")",
+  "python": "1200"
+ },
+ {
+  "formula": "VALUE(\"(250)\")",
+  "python": "-250"
+ },
+ {
+  "formula": "VALUE(\"abc\")",
+  "python": "#VALUE!"
+ },
+ {
+  "formula": "VALUE(A1)",
+  "python": "10"
+ },
+ {
+  "formula": "TEXT(1234.567,\"0.00\")",
+  "python": "1234.57"
+ },
+ {
+  "formula": "TEXT(D1,\"#,##0\")",
+  "python": "3"
+ },
+ {
+  "formula": "TEXT(0.5,\"0%\")",
+  "python": "50%"
+ },
+ {
+  "formula": "TEXT(A2,\"$#,##0.00\")",
+  "python": "$20.00"
+ },
+ {
+  "formula": "TEXT(44927,\"yyyy-mm-dd\")",
+  "python": "2023-01-01"
+ },
+ {
+  "formula": "TEXT(44927,\"mmm d, yyyy\")",
+  "python": "Jan 1, 2023"
+ },
+ {
+  "formula": "TEXT(C1,\"0.00\")",
+  "python": "apple"
+ },
+ {
+  "formula": "LARGE(A1:A3,1)",
+  "python": "30"
+ },
+ {
+  "formula": "LARGE(A1:A3,2)",
+  "python": "20"
+ },
+ {
+  "formula": "SMALL(A1:A3,2)",
+  "python": "20"
+ },
+ {
+  "formula": "LARGE(A1:A3,4)",
+  "python": "#NUM!"
+ },
+ {
+  "formula": "SMALL(C1:C3,1)",
+  "python": "#NUM!"
+ },
+ {
+  "formula": "LARGE(B1:B3,3)",
+  "python": "4"
  }
 ]

@@ -259,6 +259,39 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(self.val('=REPT(C1,0)', cells), "")
         self.assertEqual(self.val('=REPT("x",-1)', cells), ExcelError("#VALUE!"))
 
+    def test_value_text_large_small(self):
+        cells = {"A1": 10, "A2": 20, "A3": 30, "C1": "apple"}
+        self.assertEqual(self.val('=VALUE("1,234.5")', cells), 1234.5)
+        self.assertEqual(self.val('=VALUE("50%")', cells), 0.5)
+        self.assertEqual(self.val('=VALUE("$1,200")', cells), 1200.0)
+        self.assertEqual(self.val('=VALUE("(250)")', cells), -250.0)
+        self.assertEqual(self.val('=VALUE("-3.5e2")', cells), -350.0)
+        self.assertEqual(self.val('=VALUE("abc")', cells),
+                         ExcelError("#VALUE!"))
+        self.assertEqual(self.val('=VALUE("")', cells),
+                         ExcelError("#VALUE!"))
+        self.assertEqual(self.val("=VALUE(A1)", cells), 10.0)
+        self.assertEqual(self.val('=TEXT(1234.567,"0.00")', cells), "1234.57")
+        self.assertEqual(self.val('=TEXT(1234.5,"#,##0")', cells), "1,235")
+        self.assertEqual(self.val('=TEXT(0.5,"0%")', cells), "50%")
+        self.assertEqual(self.val('=TEXT(A2,"$#,##0.00")', cells), "$20.00")
+        self.assertEqual(self.val('=TEXT(-1234.5,"$#,##0")', cells), "-$1,235")
+        self.assertEqual(self.val('=TEXT(44927,"yyyy-mm-dd")', cells),
+                         "2023-01-01")
+        self.assertEqual(self.val('=TEXT(44927,"mmm d, yyyy")', cells),
+                         "Jan 1, 2023")
+        self.assertEqual(self.val('=TEXT(C1,"0.00")', cells), "apple")
+        self.assertEqual(self.val("=LARGE(A1:A3,1)", cells), 30.0)
+        self.assertEqual(self.val("=LARGE(A1:A3,2)", cells), 20.0)
+        self.assertEqual(self.val("=SMALL(A1:A3,1)", cells), 10.0)
+        self.assertEqual(self.val("=SMALL(A1:A3,3)", cells), 30.0)
+        self.assertEqual(self.val("=LARGE(A1:A3,4)", cells),
+                         ExcelError("#NUM!"))
+        self.assertEqual(self.val("=SMALL(A1:A3,0)", cells),
+                         ExcelError("#NUM!"))
+        self.assertEqual(self.val("=LARGE(C1:C1,1)", cells),
+                         ExcelError("#NUM!"))
+
     def test_errors_are_values(self):
         self.assertEqual(self.val("=1/0"), ExcelError("#DIV/0!"))
         self.assertEqual(self.val("=NOSUCHFN(1)"), ExcelError("#NAME?"))

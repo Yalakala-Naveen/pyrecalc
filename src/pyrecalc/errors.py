@@ -31,6 +31,7 @@ REF = ExcelError("#REF!")
 NAME = ExcelError("#NAME?")
 NA = ExcelError("#N/A")
 CIRC = ExcelError("#CIRC!")
+NUM = ExcelError("#NUM!")
 
 
 class FormulaSyntaxError(ValueError):

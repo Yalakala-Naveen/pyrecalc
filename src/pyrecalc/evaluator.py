@@ -11,7 +11,7 @@ import math
 import re
 from typing import Callable, Iterable
 
-from .errors import CIRC, DIV0, NA, NAME, REF, VALUE, ExcelError
+from .errors import CIRC, DIV0, NA, NAME, NUM, REF, VALUE, ExcelError
 
 Resolver = Callable[[str | None, str], object]
 RangeResolver = Callable[[str | None, str, str], list]
@@ -143,6 +143,134 @@ def _flatten(args: list) -> list:
         else:
             out.append(a)
     return out
+
+
+_VALUE_NUM_RE = re.compile(
+    r"^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?(?:[eE][+-]?\d+)?$"
+    r"|^\.\d+(?:[eE][+-]?\d+)?$")
+
+_MONTHS_FULL = ["January", "February", "March", "April", "May", "June",
+                "July", "August", "September", "October", "November",
+                "December"]
+_MONTHS_ABBR = [m[:3] for m in _MONTHS_FULL]
+
+
+def _value_from_text(v: object) -> object:
+    """VALUE(text): parse a number out of text the way Excel does for
+    plain numeric strings — optional sign, thousands separators, a
+    trailing % (divided by 100), one leading currency symbol
+    ($ € £ ¥), and parentheses for negatives. Date/time strings are
+    out of scope and return #VALUE!, as does any other text."""
+    if _is_num(v):
+        return float(v)  # type: ignore[arg-type]
+    if not isinstance(v, str):
+        return VALUE
+    s = v.strip()
+    if not s:
+        return VALUE
+    neg = False
+    if s.startswith("(") and s.endswith(")"):
+        neg, s = True, s[1:-1].strip()
+    pct = s.endswith("%")
+    if pct:
+        s = s[:-1].strip()
+    if s[:1] in "$€£¥":
+        s = s[1:].strip()
+    sign = -1.0 if neg else 1.0
+    if s[:1] in "+-":
+        if s[0] == "-":
+            sign = -sign
+        s = s[1:]
+    if not _VALUE_NUM_RE.match(s):
+        return VALUE
+    out = float(s.replace(",", "")) * sign
+    return out / 100.0 if pct else out
+
+
+def _round_half_away(x: float, places: int) -> float:
+    factor = 10.0 ** places
+    return math.floor(abs(x) * factor + 0.5) / factor * (1 if x >= 0 else -1)
+
+
+def _text_format(value: object, fmt: object) -> object:
+    """TEXT(value, format): the common generated-workbook formats —
+    fixed decimals (0.00), thousands grouping (#,##0.00), percent
+    (0%), a $ prefix ($#,##0.00), and date formats built from
+    yyyy/yy/mmmm/mmm/mm/m/dd/d over the Excel serial (day 0 =
+    1899-12-30). A non-numeric value is returned as its text, as
+    Excel does. Anything else is #VALUE!."""
+    if not isinstance(fmt, str) or not fmt:
+        return VALUE
+    if not _is_num(value):
+        t = _to_text(value)
+        return t if not isinstance(t, ExcelError) else t
+    v = float(value)  # type: ignore[arg-type]
+    low = fmt.lower()
+    if "y" in low or ("d" in low and "m" in low):
+        import datetime as _dt
+        try:
+            day = _dt.datetime(1899, 12, 30) + _dt.timedelta(days=v)
+        except OverflowError:
+            return VALUE
+        out: list[str] = []
+        i = 0
+        while i < len(fmt):
+            rest = low[i:]
+            if rest.startswith("yyyy"):
+                out.append(f"{day.year:04d}"); i += 4
+            elif rest.startswith("yy"):
+                out.append(f"{day.year % 100:02d}"); i += 2
+            elif rest.startswith("mmmm"):
+                out.append(_MONTHS_FULL[day.month - 1]); i += 4
+            elif rest.startswith("mmm"):
+                out.append(_MONTHS_ABBR[day.month - 1]); i += 3
+            elif rest.startswith("mm"):
+                out.append(f"{day.month:02d}"); i += 2
+            elif rest.startswith("dd"):
+                out.append(f"{day.day:02d}"); i += 2
+            elif rest.startswith("m"):
+                out.append(str(day.month)); i += 1
+            elif rest.startswith("d"):
+                out.append(str(day.day)); i += 1
+            else:
+                out.append(fmt[i]); i += 1
+        return "".join(out)
+    prefix = ""
+    body = fmt
+    if body.startswith("$"):
+        prefix, body = "$", body[1:]
+    pct = body.endswith("%")
+    if pct:
+        body = body[:-1]
+    if not re.fullmatch(r"[#0,]+(?:\.[#0]+)?", body):
+        return VALUE
+    grouping = "," in body
+    intpat, _, decpat = body.partition(".")
+    if "0" not in intpat:
+        return VALUE
+    decimals = len(decpat)
+    min_dec = decpat.count("0")
+    scaled = _round_half_away(v * (100.0 if pct else 1.0), decimals)
+    neg = scaled < 0
+    scaled = abs(scaled)
+    int_part = int(scaled)
+    frac = scaled - int_part
+    int_str = f"{int_part:,}" if grouping else str(int_part)
+    out = ("-" if neg else "") + prefix + int_str
+    if decimals:
+        # Build the fractional digits from the rounded value to avoid
+        # a second, banker's rounding inside float formatting.
+        frac_digits = int(round(frac * (10 ** decimals)))
+        if frac_digits >= 10 ** decimals:  # carried into the integer
+            int_str = f"{int_part + 1:,}" if grouping else str(int_part + 1)
+            out = ("-" if neg else "") + prefix + int_str
+            frac_digits = 0
+        dstr = str(frac_digits).rjust(decimals, "0")
+        while len(dstr) > min_dec and dstr.endswith("0"):
+            dstr = dstr[:-1]
+        if dstr:
+            out += "." + dstr
+    return out + ("%" if pct else "")
 
 
 class Evaluator:
@@ -574,6 +702,26 @@ class Evaluator:
             return float(len([v for v in flat if v is not None and v != ""]))
         if name == "COUNTBLANK":
             return float(len([v for v in flat if v is None or v == ""]))
+        if name in ("LARGE", "SMALL"):
+            # LARGE/SMALL(array, k) — the k-th largest/smallest number
+            # in the array; text and blanks in the range are ignored,
+            # as in Excel. k out of range is #NUM!.
+            if len(args) != 2 or not _is_num(args[1]):
+                return VALUE
+            vals = [float(v) for v in _flatten([args[0]]) if _is_num(v)]
+            k = int(args[1])  # type: ignore[arg-type]
+            if k < 1 or k > len(vals):
+                return NUM
+            vals.sort(reverse=name == "LARGE")
+            return vals[k - 1]
+        if name == "VALUE":
+            if len(args) != 1:
+                return VALUE
+            return _value_from_text(args[0])
+        if name == "TEXT":
+            if len(args) != 2:
+                return VALUE
+            return _text_format(args[0], args[1])
         if name == "TEXTJOIN":
             if len(args) < 3:
                 return VALUE

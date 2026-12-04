@@ -36,7 +36,7 @@ pyrecalc value model.xlsx "Outputs!C2"
   IFERROR, ROUND, ROUNDUP, ROUNDDOWN, INT, MOD, ABS, SQRT, POWER, AND,
   OR, NOT, CONCAT, CONCATENATE, TEXTJOIN, TEXTBEFORE, TEXTAFTER,
   SUBSTITUTE, REPLACE, FIND, SEARCH, EXACT, REPT, LEN, UPPER, LOWER,
-  LEFT, RIGHT, MID, TRIM, PROPER
+  LEFT, RIGHT, MID, TRIM, PROPER, VALUE, TEXT, LARGE, SMALL
 - Criteria aggregation: SUMIF, COUNTIF, AVERAGEIF (Excel criteria
   semantics — operator prefixes like `">=20"` and `"<>apple"`, text
   compared case-insensitively), SUMIFS, COUNTIFS, AVERAGEIFS,
@@ -54,6 +54,11 @@ pyrecalc value model.xlsx "Outputs!C2"
 Deterministic evaluation only — no model in the path. Out of scope for
 v1, stated plainly: array formulas, defined names, external-workbook
 references, DATABASE/CUBE/WEB functions, and XLOOKUP's wildcard match mode.
+VALUE parses plain numeric text (signs, thousands separators, %, one
+currency symbol, parenthesised negatives) — date/time strings are
+#VALUE!; TEXT covers the common numeric formats (fixed decimals,
+grouping, %, a $ prefix) and date formats built from yyyy/yy/mmm/mm/dd
+tokens over the stored serial.
 Dates pass through as the numbers Excel stores.
 
 ## Why

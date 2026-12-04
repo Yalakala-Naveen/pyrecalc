@@ -110,6 +110,72 @@
   }
   function FALSE0() { return "FALSE"; }
 
+  const VALUE_NUM_RE = /^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d*)?(?:[eE][+-]?\d+)?$|^\.\d+(?:[eE][+-]?\d+)?$/;
+  const MONTHS_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const MONTHS_ABBR = MONTHS_FULL.map((m) => m.slice(0, 3));
+  function valueFromText(v) {
+    if (isNum(v)) return v;
+    if (typeof v !== "string") return VALUE;
+    let s = v.trim(); if (s === "") return VALUE;
+    let neg = false;
+    if (s.startsWith("(") && s.endsWith(")")) { neg = true; s = s.slice(1, -1).trim(); }
+    const pct = s.endsWith("%"); if (pct) s = s.slice(0, -1).trim();
+    if ("$€£¥".includes(s.charAt(0))) s = s.slice(1).trim();
+    let sign = neg ? -1 : 1;
+    if (s.charAt(0) === "+" || s.charAt(0) === "-") { if (s.charAt(0) === "-") sign = -sign; s = s.slice(1); }
+    if (!VALUE_NUM_RE.test(s)) return VALUE;
+    const out = parseFloat(s.replace(/,/g, "")) * sign;
+    return pct ? out / 100 : out;
+  }
+  function roundHalfAway(x, places) { const f = Math.pow(10, places); return Math.floor(Math.abs(x) * f + 0.5) / f * (x >= 0 ? 1 : -1); }
+  function textFormat(value, fmt) {
+    if (typeof fmt !== "string" || fmt === "") return VALUE;
+    if (!isNum(value)) { const t = toText(value); return isErr(t) ? t : t; }
+    const low = fmt.toLowerCase();
+    if (low.includes("y") || (low.includes("d") && low.includes("m"))) {
+      const day = new Date(Date.UTC(1899, 11, 30) + Math.floor(value) * 86400000 + Math.round((value - Math.floor(value)) * 86400000));
+      if (Number.isNaN(day.getTime())) return VALUE;
+      let out = "", i = 0;
+      while (i < fmt.length) {
+        const rest = low.slice(i);
+        if (rest.startsWith("yyyy")) { out += String(day.getUTCFullYear()).padStart(4, "0"); i += 4; }
+        else if (rest.startsWith("yy")) { out += String(day.getUTCFullYear() % 100).padStart(2, "0"); i += 2; }
+        else if (rest.startsWith("mmmm")) { out += MONTHS_FULL[day.getUTCMonth()]; i += 4; }
+        else if (rest.startsWith("mmm")) { out += MONTHS_ABBR[day.getUTCMonth()]; i += 3; }
+        else if (rest.startsWith("mm")) { out += String(day.getUTCMonth() + 1).padStart(2, "0"); i += 2; }
+        else if (rest.startsWith("dd")) { out += String(day.getUTCDate()).padStart(2, "0"); i += 2; }
+        else if (rest.startsWith("m")) { out += String(day.getUTCMonth() + 1); i += 1; }
+        else if (rest.startsWith("d")) { out += String(day.getUTCDate()); i += 1; }
+        else { out += fmt[i]; i += 1; }
+      }
+      return out;
+    }
+    let prefix = "", body = fmt;
+    if (body.startsWith("$")) { prefix = "$"; body = body.slice(1); }
+    const pct = body.endsWith("%"); if (pct) body = body.slice(0, -1);
+    if (!/^[#0,]+(?:\.[#0]+)?$/.test(body)) return VALUE;
+    const grouping = body.includes(",");
+    const dot = body.indexOf(".");
+    const intpat = dot < 0 ? body : body.slice(0, dot);
+    const decpat = dot < 0 ? "" : body.slice(dot + 1);
+    if (!intpat.includes("0")) return VALUE;
+    const decimals = decpat.length, minDec = (decpat.match(/0/g) || []).length;
+    let scaled = roundHalfAway(value * (pct ? 100 : 1), decimals);
+    const neg = scaled < 0; scaled = Math.abs(scaled);
+    let intPart = Math.floor(scaled);
+    const frac = scaled - intPart;
+    let fracDigits = Math.round(frac * Math.pow(10, decimals));
+    if (fracDigits >= Math.pow(10, decimals)) { intPart += 1; fracDigits = 0; }
+    let intStr = grouping ? String(intPart).replace(/\B(?=(\d{3})+(?!\d))/g, ",") : String(intPart);
+    let out = (neg ? "-" : "") + prefix + intStr;
+    if (decimals) {
+      let dstr = String(fracDigits).padStart(decimals, "0");
+      while (dstr.length > minDec && dstr.endsWith("0")) dstr = dstr.slice(0, -1);
+      if (dstr) out += "." + dstr;
+    }
+    return out + (pct ? "%" : "");
+  }
+
   function colToNum(col) { let n = 0; for (const ch of col) n = n * 26 + (ch.charCodeAt(0) - 64); return n; }
   function numToCol(n) { let out = ""; while (n) { const r = (n - 1) % 26; n = Math.floor((n - 1) / 26); out = String.fromCharCode(65 + r) + out; } return out; }
   function splitRef(ref) { const m = /^([A-Z]+)(\d+)$/.exec(ref); return [colToNum(m[1]), parseInt(m[2], 10)]; }
@@ -381,6 +447,22 @@
       case "COUNT": return nums.length;
       case "COUNTA": return flat.filter((v) => v !== null && v !== undefined && v !== "").length;
       case "COUNTBLANK": return flat.filter((v) => v === null || v === undefined || v === "").length;
+      case "LARGE": case "SMALL": {
+        if (args.length !== 2 || !isNum(args[1])) return VALUE;
+        const vals = flatten([args[0]]).filter(isNum);
+        const k = Math.trunc(args[1]);
+        if (k < 1 || k > vals.length) return NUM;
+        vals.sort((a, b) => name === "LARGE" ? b - a : a - b);
+        return vals[k - 1];
+      }
+      case "VALUE": {
+        if (args.length !== 1) return VALUE;
+        return valueFromText(args[0]);
+      }
+      case "TEXT": {
+        if (args.length !== 2) return VALUE;
+        return textFormat(args[0], args[1]);
+      }
       case "TEXTJOIN": {
         if (args.length < 3) return VALUE;
         const delim = toText(args[0]); if (isErr(delim)) return delim;

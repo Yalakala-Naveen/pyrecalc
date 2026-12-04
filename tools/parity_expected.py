@@ -48,6 +48,13 @@ FORMULAS = [
     "SEARCH(\"*nan*\",C2)", "SEARCH(\"z*\",C1)", "EXACT(C1,\"apple\")",
     "EXACT(C1,\"Apple\")", "EXACT(A1,10)", "REPT(\"ab\",3)",
     "REPT(C1,0)", "REPT(\"x\",-1)",
+    "VALUE(\"1,234.5\")", "VALUE(\"50%\")", "VALUE(\"$1,200\")",
+    "VALUE(\"(250)\")", "VALUE(\"abc\")", "VALUE(A1)",
+    "TEXT(1234.567,\"0.00\")", "TEXT(D1,\"#,##0\")", "TEXT(0.5,\"0%\")",
+    "TEXT(A2,\"$#,##0.00\")", "TEXT(44927,\"yyyy-mm-dd\")",
+    "TEXT(44927,\"mmm d, yyyy\")", "TEXT(C1,\"0.00\")",
+    "LARGE(A1:A3,1)", "LARGE(A1:A3,2)", "SMALL(A1:A3,2)",
+    "LARGE(A1:A3,4)", "SMALL(C1:C3,1)", "LARGE(B1:B3,3)",
 ]
 
 
