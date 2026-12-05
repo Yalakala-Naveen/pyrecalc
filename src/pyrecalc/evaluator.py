@@ -192,6 +192,74 @@ def _round_half_away(x: float, places: int) -> float:
     return math.floor(abs(x) * factor + 0.5) / factor * (1 if x >= 0 else -1)
 
 
+# Excel serial convention (shared with TEXT): serial 0 = 1899-12-30, so
+# serials >= 61 land on exactly the dates Excel shows; serials 1..59 sit
+# one day before Excel's display because Excel counts a fictitious
+# 1900-02-29. The convention is stated, not hidden.
+import datetime as _date_dt
+
+_EPOCH = _date_dt.date(1899, 12, 30)
+
+
+def _serial_to_date(v: object) -> object:
+    """Serial -> date, or an ExcelError (#NUM! when negative)."""
+    if not _is_num(v):
+        return VALUE
+    n = int(float(v))  # type: ignore[arg-type]
+    if n < 0:
+        return NUM
+    try:
+        return _EPOCH + _date_dt.timedelta(days=n)
+    except OverflowError:
+        return NUM
+
+
+def _date_to_serial(d: "_date_dt.date") -> float:
+    return float((d - _EPOCH).days)
+
+
+def _shift_months(d: "_date_dt.date", months: int) -> "_date_dt.date":
+    """Shift a date by whole months, clamping the day to the target
+    month's last day (the EDATE/EOMONTH rule)."""
+    total = (d.year * 12 + (d.month - 1)) + months
+    y, m = divmod(total, 12)
+    m += 1
+    if m == 12:
+        nxt = _date_dt.date(y + 1, 1, 1)
+    else:
+        nxt = _date_dt.date(y, m + 1, 1)
+    last = (nxt - _date_dt.timedelta(days=1)).day
+    return _date_dt.date(y, m, min(d.day, last))
+
+
+def _datedif(a: "_date_dt.date", b: "_date_dt.date", unit: str) -> object:
+    """DATEDIF units Y / M / D / YM / YD / MD (Excel semantics)."""
+    if b < a:
+        return NUM
+    u = unit.upper()
+    if u == "D":
+        return float((b - a).days)
+    years = b.year - a.year - (1 if (b.month, b.day) < (a.month, a.day) else 0)
+    if u == "Y":
+        return float(years)
+    months_total = (b.year - a.year) * 12 + (b.month - a.month) \
+        - (1 if b.day < a.day else 0)
+    if u == "M":
+        return float(months_total)
+    if u == "YM":
+        return float(months_total - years * 12)
+    if u == "YD":
+        anchor = _shift_months(a, years * 12)
+        if anchor > b:  # Feb-29 anchor clamped past b in a non-leap year
+            years -= 1
+            anchor = _shift_months(a, years * 12)
+        return float((b - anchor).days)
+    if u == "MD":
+        anchor = _shift_months(a, months_total)
+        return float((b - anchor).days)
+    return VALUE
+
+
 def _text_format(value: object, fmt: object) -> object:
     """TEXT(value, format): the common generated-workbook formats —
     fixed decimals (0.00), thousands grouping (#,##0.00), percent
@@ -714,6 +782,78 @@ class Evaluator:
                 return NUM
             vals.sort(reverse=name == "LARGE")
             return vals[k - 1]
+        if name == "DATE":
+            # DATE(year, month, day) — Excel rolls overflow months and
+            # days forward (DATE(2023,13,32) = 2024-02-01); years
+            # 0..1899 mean 1900+year. A result before 1900-01-01 is
+            # #NUM!.
+            if len(args) != 3 or not all(_is_num(a) for a in args):
+                return VALUE
+            y, m, d = (int(a) for a in args)  # type: ignore[arg-type]
+            if 0 <= y < 1900:
+                y += 1900
+            if y < 0:
+                return NUM
+            total = y * 12 + (m - 1)
+            yy, mm = divmod(total, 12)
+            try:
+                base = _date_dt.date(yy, mm + 1, 1) + _date_dt.timedelta(days=d - 1)
+            except (ValueError, OverflowError):
+                return NUM
+            serial = _date_to_serial(base)
+            return serial if serial >= 0 else NUM
+        if name in ("YEAR", "MONTH", "DAY"):
+            if len(args) != 1:
+                return VALUE
+            dt = _serial_to_date(args[0])
+            if isinstance(dt, ExcelError):
+                return dt
+            return float(dt.year if name == "YEAR" else  # type: ignore[attr-defined]
+                         dt.month if name == "MONTH" else dt.day)  # type: ignore[attr-defined]
+        if name in ("EDATE", "EOMONTH"):
+            if len(args) != 2 or not _is_num(args[1]):
+                return VALUE
+            dt = _serial_to_date(args[0])
+            if isinstance(dt, ExcelError):
+                return dt
+            months = int(args[1])  # type: ignore[arg-type]
+            if name == "EDATE":
+                out = _shift_months(dt, months)  # type: ignore[arg-type]
+            else:
+                shifted = _shift_months(dt.replace(day=1), months)  # type: ignore[attr-defined]
+                out = _shift_months(shifted, 1) - _date_dt.timedelta(days=1)
+            serial = _date_to_serial(out)
+            return serial if serial >= 0 else NUM
+        if name == "WEEKDAY":
+            # WEEKDAY(serial, [return_type]): 1 = Sun 1..Sat 7 (default),
+            # 2 = Mon 1..Sun 7, 3 = Mon 0..Sun 6.
+            if len(args) not in (1, 2):
+                return VALUE
+            dt = _serial_to_date(args[0])
+            if isinstance(dt, ExcelError):
+                return dt
+            rtype = 1
+            if len(args) == 2:
+                if not _is_num(args[1]):
+                    return VALUE
+                rtype = int(args[1])  # type: ignore[arg-type]
+            mon0 = dt.weekday()  # type: ignore[attr-defined]
+            if rtype == 1:
+                return float((mon0 + 1) % 7 + 1)
+            if rtype == 2:
+                return float(mon0 + 1)
+            if rtype == 3:
+                return float(mon0)
+            return VALUE
+        if name == "DATEDIF":
+            if len(args) != 3 or not isinstance(args[2], str):
+                return VALUE
+            a, b = _serial_to_date(args[0]), _serial_to_date(args[1])
+            if isinstance(a, ExcelError):
+                return a
+            if isinstance(b, ExcelError):
+                return b
+            return _datedif(a, b, args[2])  # type: ignore[arg-type]
         if name == "VALUE":
             if len(args) != 1:
                 return VALUE

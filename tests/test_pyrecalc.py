@@ -292,6 +292,59 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(self.val("=LARGE(C1:C1,1)", cells),
                          ExcelError("#NUM!"))
 
+    def test_date_serial_functions(self):
+        cells = {"A1": 44927}  # 2023-01-01, a Sunday
+        self.assertEqual(self.val("=DATE(2023,1,1)", cells), 44927.0)
+        self.assertEqual(self.val("=DATE(2023,13,32)", cells),
+                         self.val("=DATE(2024,2,1)", cells))
+        self.assertEqual(self.val("=DATE(99,1,1)", cells),
+                         self.val("=DATE(1999,1,1)", cells))
+        # Epoch convention (shared with TEXT): serial 0 = 1899-12-30,
+        # so DATE(1900,1,0) is serial 1 here; Excel's own serials agree
+        # with this epoch from serial 61 on (see evaluator note).
+        self.assertEqual(self.val("=DATE(1900,1,0)", cells), 1.0)
+        self.assertEqual(self.val("=DATE(1900,1,-5)", cells),
+                         ExcelError("#NUM!"))
+        self.assertEqual(self.val("=YEAR(A1)", cells), 2023.0)
+        self.assertEqual(self.val("=MONTH(A1)", cells), 1.0)
+        self.assertEqual(self.val("=DAY(A1)", cells), 1.0)
+        self.assertEqual(self.val("=YEAR(-1)", cells),
+                         ExcelError("#NUM!"))
+        self.assertEqual(self.val("=EDATE(A1,1)", cells), 44958.0)
+        self.assertEqual(self.val("=EDATE(DATE(2023,1,31),1)", cells),
+                         self.val("=DATE(2023,2,28)", cells))
+        self.assertEqual(self.val("=EDATE(A1,-1)", cells),
+                         self.val("=DATE(2022,12,1)", cells))
+        self.assertEqual(self.val("=EOMONTH(A1,0)", cells), 44957.0)
+        self.assertEqual(self.val("=EOMONTH(A1,1)", cells),
+                         self.val("=DATE(2023,2,28)", cells))
+        self.assertEqual(self.val("=WEEKDAY(A1)", cells), 1.0)
+        self.assertEqual(self.val("=WEEKDAY(A1,2)", cells), 7.0)
+        self.assertEqual(self.val("=WEEKDAY(A1,3)", cells), 6.0)
+        self.assertEqual(self.val("=WEEKDAY(A1,9)", cells),
+                         ExcelError("#VALUE!"))
+        self.assertEqual(
+            self.val('=DATEDIF(DATE(2023,1,1),DATE(2024,3,15),"Y")', cells),
+            1.0)
+        self.assertEqual(
+            self.val('=DATEDIF(DATE(2023,1,1),DATE(2024,3,15),"M")', cells),
+            14.0)
+        self.assertEqual(
+            self.val('=DATEDIF(DATE(2023,1,1),DATE(2024,3,15),"D")', cells),
+            439.0)
+        self.assertEqual(
+            self.val('=DATEDIF(DATE(2023,1,1),DATE(2024,3,15),"YM")', cells),
+            2.0)
+        self.assertEqual(
+            self.val('=DATEDIF(DATE(2023,1,1),DATE(2024,3,15),"YD")', cells),
+            74.0)
+        self.assertEqual(
+            self.val('=DATEDIF(DATE(2023,1,1),DATE(2024,3,15),"MD")', cells),
+            14.0)
+        self.assertEqual(
+            self.val('=DATEDIF(DATE(2024,1,1),DATE(2023,1,1),"D")', cells),
+            ExcelError("#NUM!"))
+
     def test_errors_are_values(self):
         self.assertEqual(self.val("=1/0"), ExcelError("#DIV/0!"))
         self.assertEqual(self.val("=NOSUCHFN(1)"), ExcelError("#NAME?"))

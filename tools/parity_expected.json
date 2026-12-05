@@ -438,5 +438,101 @@
  {
   "formula": "LARGE(B1:B3,3)",
   "python": "4"
+ },
+ {
+  "formula": "DATE(2023,1,1)",
+  "python": "44927"
+ },
+ {
+  "formula": "DATE(2023,13,32)",
+  "python": "45323"
+ },
+ {
+  "formula": "DATE(99,1,1)",
+  "python": "36161"
+ },
+ {
+  "formula": "DATE(1900,1,-5)",
+  "python": "#NUM!"
+ },
+ {
+  "formula": "YEAR(44927)",
+  "python": "2023"
+ },
+ {
+  "formula": "MONTH(44927)",
+  "python": "1"
+ },
+ {
+  "formula": "DAY(44927)",
+  "python": "1"
+ },
+ {
+  "formula": "YEAR(-1)",
+  "python": "#NUM!"
+ },
+ {
+  "formula": "EDATE(44927,1)",
+  "python": "44958"
+ },
+ {
+  "formula": "EDATE(DATE(2023,1,31),1)",
+  "python": "44985"
+ },
+ {
+  "formula": "EDATE(44927,-1)",
+  "python": "44896"
+ },
+ {
+  "formula": "EOMONTH(44927,0)",
+  "python": "44957"
+ },
+ {
+  "formula": "EOMONTH(44927,1)",
+  "python": "44985"
+ },
+ {
+  "formula": "WEEKDAY(44927)",
+  "python": "1"
+ },
+ {
+  "formula": "WEEKDAY(44927,2)",
+  "python": "7"
+ },
+ {
+  "formula": "WEEKDAY(44927,3)",
+  "python": "6"
+ },
+ {
+  "formula": "WEEKDAY(44927,9)",
+  "python": "#VALUE!"
+ },
+ {
+  "formula": "DATEDIF(DATE(2023,1,1),DATE(2024,3,15),\"Y\")",
+  "python": "1"
+ },
+ {
+  "formula": "DATEDIF(DATE(2023,1,1),DATE(2024,3,15),\"M\")",
+  "python": "14"
+ },
+ {
+  "formula": "DATEDIF(DATE(2023,1,1),DATE(2024,3,15),\"D\")",
+  "python": "439"
+ },
+ {
+  "formula": "DATEDIF(DATE(2023,1,1),DATE(2024,3,15),\"YM\")",
+  "python": "2"
+ },
+ {
+  "formula": "DATEDIF(DATE(2023,1,1),DATE(2024,3,15),\"YD\")",
+  "python": "74"
+ },
+ {
+  "formula": "DATEDIF(DATE(2023,1,1),DATE(2024,3,15),\"MD\")",
+  "python": "14"
+ },
+ {
+  "formula": "DATEDIF(DATE(2024,1,1),DATE(2023,1,1),\"D\")",
+  "python": "#NUM!"
  }
 ]

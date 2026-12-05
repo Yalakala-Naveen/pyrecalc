@@ -128,6 +128,42 @@
     return pct ? out / 100 : out;
   }
   function roundHalfAway(x, places) { const f = Math.pow(10, places); return Math.floor(Math.abs(x) * f + 0.5) / f * (x >= 0 ? 1 : -1); }
+  // Excel serial convention (shared with TEXT): serial 0 = 1899-12-30 UTC.
+  const EPOCH_MS = Date.UTC(1899, 11, 30);
+  const DAY_MS = 86400000;
+  function serialToDate(v) {
+    if (!isNum(v)) return VALUE;
+    const n = Math.trunc(v);
+    if (n < 0) return NUM;
+    return new Date(EPOCH_MS + n * DAY_MS);
+  }
+  function dateToSerial(d) { return Math.round((d.getTime() - EPOCH_MS) / DAY_MS); }
+  function shiftMonths(d, months) {
+    const total = d.getUTCFullYear() * 12 + d.getUTCMonth() + months;
+    const y = Math.floor(total / 12), m = total - y * 12;
+    const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(y, m, Math.min(d.getUTCDate(), last)));
+  }
+  function datedif(a, b, unit) {
+    if (b < a) return NUM;
+    const u = String(unit).toUpperCase();
+    if (u === "D") return Math.round((b - a) / DAY_MS);
+    let years = b.getUTCFullYear() - a.getUTCFullYear()
+      - ((b.getUTCMonth() < a.getUTCMonth()
+        || (b.getUTCMonth() === a.getUTCMonth() && b.getUTCDate() < a.getUTCDate())) ? 1 : 0);
+    if (u === "Y") return years;
+    const monthsTotal = (b.getUTCFullYear() - a.getUTCFullYear()) * 12
+      + (b.getUTCMonth() - a.getUTCMonth()) - (b.getUTCDate() < a.getUTCDate() ? 1 : 0);
+    if (u === "M") return monthsTotal;
+    if (u === "YM") return monthsTotal - years * 12;
+    if (u === "YD") {
+      let anchor = shiftMonths(a, years * 12);
+      if (anchor > b) { years -= 1; anchor = shiftMonths(a, years * 12); }
+      return Math.round((b - anchor) / DAY_MS);
+    }
+    if (u === "MD") return Math.round((b - shiftMonths(a, monthsTotal)) / DAY_MS);
+    return VALUE;
+  }
   function textFormat(value, fmt) {
     if (typeof fmt !== "string" || fmt === "") return VALUE;
     if (!isNum(value)) { const t = toText(value); return isErr(t) ? t : t; }
@@ -454,6 +490,60 @@
         if (k < 1 || k > vals.length) return NUM;
         vals.sort((a, b) => name === "LARGE" ? b - a : a - b);
         return vals[k - 1];
+      }
+      case "DATE": {
+        if (args.length !== 3 || !args.every(isNum)) return VALUE;
+        let [y, m, d] = args.map(Math.trunc);
+        if (y >= 0 && y < 1900) y += 1900;
+        if (y < 0) return NUM;
+        const total = y * 12 + (m - 1);
+        const yy = Math.floor(total / 12), mm = total - yy * 12;
+        const base = new Date(Date.UTC(yy, mm, 1) + (d - 1) * DAY_MS);
+        const serial = dateToSerial(base);
+        return serial >= 0 ? serial : NUM;
+      }
+      case "YEAR": case "MONTH": case "DAY": {
+        if (args.length !== 1) return VALUE;
+        const dt = serialToDate(args[0]);
+        if (isErr(dt)) return dt;
+        return name === "YEAR" ? dt.getUTCFullYear()
+          : name === "MONTH" ? dt.getUTCMonth() + 1 : dt.getUTCDate();
+      }
+      case "EDATE": case "EOMONTH": {
+        if (args.length !== 2 || !isNum(args[1])) return VALUE;
+        const dt = serialToDate(args[0]);
+        if (isErr(dt)) return dt;
+        const months = Math.trunc(args[1]);
+        let out;
+        if (name === "EDATE") out = shiftMonths(dt, months);
+        else {
+          const first = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth(), 1));
+          out = new Date(shiftMonths(first, months + 1).getTime() - DAY_MS);
+        }
+        const serial = dateToSerial(out);
+        return serial >= 0 ? serial : NUM;
+      }
+      case "WEEKDAY": {
+        if (args.length < 1 || args.length > 2) return VALUE;
+        const dt = serialToDate(args[0]);
+        if (isErr(dt)) return dt;
+        let rtype = 1;
+        if (args.length === 2) {
+          if (!isNum(args[1])) return VALUE;
+          rtype = Math.trunc(args[1]);
+        }
+        const mon0 = (dt.getUTCDay() + 6) % 7;
+        if (rtype === 1) return (mon0 + 1) % 7 + 1;
+        if (rtype === 2) return mon0 + 1;
+        if (rtype === 3) return mon0;
+        return VALUE;
+      }
+      case "DATEDIF": {
+        if (args.length !== 3 || typeof args[2] !== "string") return VALUE;
+        const a = serialToDate(args[0]), b = serialToDate(args[1]);
+        if (isErr(a)) return a;
+        if (isErr(b)) return b;
+        return datedif(a, b, args[2]);
       }
       case "VALUE": {
         if (args.length !== 1) return VALUE;

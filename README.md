@@ -36,7 +36,11 @@ pyrecalc value model.xlsx "Outputs!C2"
   IFERROR, ROUND, ROUNDUP, ROUNDDOWN, INT, MOD, ABS, SQRT, POWER, AND,
   OR, NOT, CONCAT, CONCATENATE, TEXTJOIN, TEXTBEFORE, TEXTAFTER,
   SUBSTITUTE, REPLACE, FIND, SEARCH, EXACT, REPT, LEN, UPPER, LOWER,
-  LEFT, RIGHT, MID, TRIM, PROPER, VALUE, TEXT, LARGE, SMALL
+  LEFT, RIGHT, MID, TRIM, PROPER, VALUE, TEXT, LARGE, SMALL,
+  DATE, YEAR, MONTH, DAY, EDATE, EOMONTH, WEEKDAY, DATEDIF (over the
+  Excel serial; serial 0 = 1899-12-30, so serials >= 61 match Excel's
+  displayed dates exactly and serials 1–59 sit one day earlier, the
+  fictitious-1900-02-29 gap, stated rather than hidden)
 - Criteria aggregation: SUMIF, COUNTIF, AVERAGEIF (Excel criteria
   semantics — operator prefixes like `">=20"` and `"<>apple"`, text
   compared case-insensitively), SUMIFS, COUNTIFS, AVERAGEIFS,
