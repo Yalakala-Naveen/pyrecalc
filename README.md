@@ -48,7 +48,10 @@ pyrecalc value model.xlsx "Outputs!C2"
 - Lookups: VLOOKUP (exact and approximate), XLOOKUP (exact,
   exact-or-next-smaller/larger, last-to-first search, custom
   if-not-found), INDEX and MATCH — including the INDEX+MATCH
-  combination generated workbooks use instead of VLOOKUP
+  combination generated workbooks use instead of VLOOKUP — plus
+  CHOOSE (lazy: only the chosen branch evaluates) and OFFSET
+  (shifted references, single-cell or sized ranges that feed
+  aggregates like SUM)
 - Excel error values as values — `#DIV/0!`, `#VALUE!`, `#REF!`,
   `#NAME?`, `#N/A` propagate through dependents exactly like Excel;
   circular references are detected and reported (`#CIRC!`), never a hang

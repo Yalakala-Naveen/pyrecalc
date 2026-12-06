@@ -534,5 +534,65 @@
  {
   "formula": "DATEDIF(DATE(2024,1,1),DATE(2023,1,1),\"D\")",
   "python": "#NUM!"
+ },
+ {
+  "formula": "CHOOSE(2,\"a\",\"b\",\"c\")",
+  "python": "b"
+ },
+ {
+  "formula": "CHOOSE(A1-8,\"x\",\"y\")",
+  "python": "y"
+ },
+ {
+  "formula": "CHOOSE(5,\"a\",\"b\")",
+  "python": "#VALUE!"
+ },
+ {
+  "formula": "CHOOSE(2,1/0,42)",
+  "python": "42"
+ },
+ {
+  "formula": "CHOOSE(1/0,\"a\",\"b\")",
+  "python": "#DIV/0!"
+ },
+ {
+  "formula": "CHOOSE(0,\"a\",\"b\")",
+  "python": "#VALUE!"
+ },
+ {
+  "formula": "OFFSET(A1,1,1)",
+  "python": "5"
+ },
+ {
+  "formula": "OFFSET(A2,-1,0)",
+  "python": "10"
+ },
+ {
+  "formula": "OFFSET(A1,0,0)",
+  "python": "10"
+ },
+ {
+  "formula": "OFFSET(A1,-1,0)",
+  "python": "#REF!"
+ },
+ {
+  "formula": "SUM(OFFSET(A1,1,0,2,2))",
+  "python": "61"
+ },
+ {
+  "formula": "INDEX(OFFSET(A1,0,1,3,1),2)",
+  "python": "#VALUE!"
+ },
+ {
+  "formula": "OFFSET(A1,0,0,0,1)",
+  "python": "#REF!"
+ },
+ {
+  "formula": "SUM(OFFSET(A1:A3,0,1))",
+  "python": "15"
+ },
+ {
+  "formula": "OFFSET(B2,1,-1)",
+  "python": "30"
  }
 ]

@@ -68,6 +68,13 @@ FORMULAS = [
     "DATEDIF(DATE(2023,1,1),DATE(2024,3,15),\"YD\")",
     "DATEDIF(DATE(2023,1,1),DATE(2024,3,15),\"MD\")",
     "DATEDIF(DATE(2024,1,1),DATE(2023,1,1),\"D\")",
+    "CHOOSE(2,\"a\",\"b\",\"c\")", "CHOOSE(A1-8,\"x\",\"y\")",
+    "CHOOSE(5,\"a\",\"b\")", "CHOOSE(2,1/0,42)", "CHOOSE(1/0,\"a\",\"b\")",
+    "CHOOSE(0,\"a\",\"b\")",
+    "OFFSET(A1,1,1)", "OFFSET(A2,-1,0)", "OFFSET(A1,0,0)",
+    "OFFSET(A1,-1,0)", "SUM(OFFSET(A1,1,0,2,2))",
+    "INDEX(OFFSET(A1,0,1,3,1),2)", "OFFSET(A1,0,0,0,1)",
+    "SUM(OFFSET(A1:A3,0,1))", "OFFSET(B2,1,-1)",
 ]
 
 

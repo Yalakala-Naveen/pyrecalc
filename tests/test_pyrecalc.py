@@ -345,6 +345,29 @@ class EvaluatorTests(unittest.TestCase):
             self.val('=DATEDIF(DATE(2024,1,1),DATE(2023,1,1),"D")', cells),
             ExcelError("#NUM!"))
 
+    def test_choose_and_offset(self):
+        cells = {"A1": 10, "A2": 20, "A3": 30,
+                 "B1": 4, "B2": 5, "B3": 6}
+        # CHOOSE picks by 1-based index; only the chosen branch runs.
+        self.assertEqual(self.val('=CHOOSE(2,"a","b","c")', cells), "b")
+        self.assertEqual(self.val("=CHOOSE(2,1/0,42)", cells), 42.0)
+        self.assertEqual(self.val("=CHOOSE(1/0,\"a\",\"b\")", cells),
+                         ExcelError("#DIV/0!"))
+        self.assertEqual(self.val('=CHOOSE(5,"a","b")', cells),
+                         ExcelError("#VALUE!"))
+        self.assertEqual(self.val('=CHOOSE(0,"a","b")', cells),
+                         ExcelError("#VALUE!"))
+        # OFFSET shifts a reference; off-sheet targets are #REF!.
+        self.assertEqual(self.val("=OFFSET(A1,1,1)", cells), 5.0)
+        self.assertEqual(self.val("=OFFSET(A2,-1,0)", cells), 10.0)
+        self.assertEqual(self.val("=OFFSET(A1,-1,0)", cells),
+                         ExcelError("#REF!"))
+        self.assertEqual(self.val("=OFFSET(A1,0,0,0,1)", cells),
+                         ExcelError("#REF!"))
+        # Sized / ranged results feed aggregates like a range.
+        self.assertEqual(self.val("=SUM(OFFSET(A1,1,0,2,2))", cells), 61.0)
+        self.assertEqual(self.val("=SUM(OFFSET(A1:A3,0,1))", cells), 15.0)
+
     def test_errors_are_values(self):
         self.assertEqual(self.val("=1/0"), ExcelError("#DIV/0!"))
         self.assertEqual(self.val("=NOSUCHFN(1)"), ExcelError("#NAME?"))

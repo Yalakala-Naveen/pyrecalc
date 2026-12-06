@@ -429,6 +429,33 @@
       for (const row of rows) { const cmp = lookupCmp(row[0], lookup); if (cmp !== null && cmp <= 0) found = row; }
       return found !== null ? found[idx - 1] : NA;
     }
+    if (name === "CHOOSE") {
+      // Only the chosen argument is evaluated (Excel semantics).
+      if (argNodes.length < 2) return VALUE;
+      const idxV = ev(argNodes[0]); if (isErr(idxV)) return idxV;
+      if (!isNum(idxV)) return VALUE;
+      const idx = Math.trunc(idxV);
+      if (idx < 1 || idx > argNodes.length - 1) return VALUE;
+      return ev(argNodes[idx]);
+    }
+    if (name === "OFFSET") {
+      if (![3, 4, 5].includes(argNodes.length)) return VALUE;
+      const base = argNodes[0];
+      let c1, r1, baseW, baseH;
+      if (base[0] === "ref") { [c1, r1] = splitRef(base[2]); baseW = 1; baseH = 1; }
+      else if (base[0] === "range") { const [a1, b1] = splitRef(base[2]), [a2, b2] = splitRef(base[3]); c1 = a1; r1 = b1; baseW = Math.abs(a2 - a1) + 1; baseH = Math.abs(b2 - b1) + 1; }
+      else return VALUE;
+      const nums = [];
+      for (const node of argNodes.slice(1)) { const v = ev(node); if (isErr(v)) return v; if (!isNum(v)) return VALUE; nums.push(v); }
+      const newC = c1 + Math.trunc(nums[1]), newR = r1 + Math.trunc(nums[0]);
+      if (newC < 1 || newR < 1) return REF;
+      const height = nums.length >= 3 ? Math.trunc(nums[2]) : baseH;
+      const width = nums.length >= 4 ? Math.trunc(nums[3]) : baseW;
+      if (height < 1 || width < 1) return REF;
+      const start = numToCol(newC) + newR;
+      if (height === 1 && width === 1) return resolve(base[1], start);
+      return resolveRange(base[1], start, numToCol(newC + width - 1) + (newR + height - 1));
+    }
     if (name === "INDEX") {
       if (![2, 3].includes(argNodes.length)) return VALUE;
       const width = rangeWidth(argNodes[0]); if (width === null) return VALUE;

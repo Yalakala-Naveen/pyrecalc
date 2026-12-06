@@ -631,6 +631,56 @@ class Evaluator:
                 if cmp is not None and cmp <= 0:
                     found = row
             return found[idx - 1] if found is not None else NA
+        if name == "CHOOSE":
+            # Only the chosen argument is evaluated — an error in an
+            # unchosen branch never surfaces (Excel semantics).
+            if len(arg_nodes) < 2:
+                return VALUE
+            idx_v = self.eval(arg_nodes[0])
+            if isinstance(idx_v, ExcelError):
+                return idx_v
+            if not _is_num(idx_v):
+                return VALUE
+            idx = int(idx_v)  # type: ignore[arg-type]
+            if idx < 1 or idx > len(arg_nodes) - 1:
+                return VALUE
+            return self.eval(arg_nodes[idx])
+        if name == "OFFSET":
+            # Returns a shifted reference: a single value, or the flat
+            # row-major list a range resolves to everywhere else here.
+            if len(arg_nodes) not in (3, 4, 5):
+                return VALUE
+            base = arg_nodes[0]
+            if base[0] == "ref":
+                c1, r1 = split_ref(base[2])
+                base_w, base_h = 1, 1
+            elif base[0] == "range":
+                c1, r1 = split_ref(base[2])
+                c2, r2 = split_ref(base[3])
+                base_w, base_h = abs(c2 - c1) + 1, abs(r2 - r1) + 1
+            else:
+                return VALUE
+            sheet = base[1] or self.current_sheet
+            nums: list[float] = []
+            for node in arg_nodes[1:]:
+                v = self.eval(node)
+                if isinstance(v, ExcelError):
+                    return v
+                if not _is_num(v):
+                    return VALUE
+                nums.append(float(v))  # type: ignore[arg-type]
+            new_c, new_r = c1 + int(nums[1]), r1 + int(nums[0])
+            if new_c < 1 or new_r < 1:
+                return REF
+            height = int(nums[2]) if len(nums) >= 3 else base_h
+            width = int(nums[3]) if len(nums) >= 4 else base_w
+            if height < 1 or width < 1:
+                return REF
+            start = f"{num_to_col(new_c)}{new_r}"
+            if height == 1 and width == 1:
+                return self.resolve(sheet, start)
+            end = f"{num_to_col(new_c + width - 1)}{new_r + height - 1}"
+            return self.resolve_range(sheet, start, end)
         if name == "INDEX":
             if len(arg_nodes) not in (2, 3):
                 return VALUE
