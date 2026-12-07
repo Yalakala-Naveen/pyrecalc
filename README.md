@@ -37,10 +37,13 @@ pyrecalc value model.xlsx "Outputs!C2"
   OR, NOT, CONCAT, CONCATENATE, TEXTJOIN, TEXTBEFORE, TEXTAFTER,
   SUBSTITUTE, REPLACE, FIND, SEARCH, EXACT, REPT, LEN, UPPER, LOWER,
   LEFT, RIGHT, MID, TRIM, PROPER, VALUE, TEXT, LARGE, SMALL,
-  DATE, YEAR, MONTH, DAY, EDATE, EOMONTH, WEEKDAY, DATEDIF (over the
+  DATE, YEAR, MONTH, DAY, EDATE, EOMONTH, WEEKDAY, DATEDIF,
+  NETWORKDAYS and WORKDAY (Mon–Fri working-day math with an optional
+  holidays range; reversed NETWORKDAYS ranges count negative, as in
+  Excel) — all over the
   Excel serial; serial 0 = 1899-12-30, so serials >= 61 match Excel's
   displayed dates exactly and serials 1–59 sit one day earlier, the
-  fictitious-1900-02-29 gap, stated rather than hidden)
+  fictitious-1900-02-29 gap, stated rather than hidden
 - Criteria aggregation: SUMIF, COUNTIF, AVERAGEIF (Excel criteria
   semantics — operator prefixes like `">=20"` and `"<>apple"`, text
   compared case-insensitively), SUMIFS, COUNTIFS, AVERAGEIFS,
@@ -51,7 +54,11 @@ pyrecalc value model.xlsx "Outputs!C2"
   combination generated workbooks use instead of VLOOKUP — plus
   CHOOSE (lazy: only the chosen branch evaluates) and OFFSET
   (shifted references, single-cell or sized ranges that feed
-  aggregates like SUM)
+  aggregates like SUM), plus the reference-shape functions ROW,
+  COLUMN, ROWS and COLUMNS (ROW over a range returns one row number
+  per row, so SUM(ROW(A1:A3)) works; ROW()/COLUMN() with no argument
+  are #VALUE! — pyrecalc has no containing-cell context to answer
+  them with, stated rather than faked)
 - Excel error values as values — `#DIV/0!`, `#VALUE!`, `#REF!`,
   `#NAME?`, `#N/A` propagate through dependents exactly like Excel;
   circular references are detected and reported (`#CIRC!`), never a hang

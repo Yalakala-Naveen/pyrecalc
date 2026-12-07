@@ -260,6 +260,52 @@ def _datedif(a: "_date_dt.date", b: "_date_dt.date", unit: str) -> object:
     return VALUE
 
 
+def _holiday_serials(values: list) -> set[int] | None:
+    """Holiday list -> set of serial ints; None if any entry is not a
+    date-like number (Excel treats a bad holiday entry as #VALUE!)."""
+    out: set[int] = set()
+    for v in values:
+        if v is None:
+            continue
+        if not _is_num(v):
+            return None
+        out.add(int(float(v)))  # type: ignore[arg-type]
+    return out
+
+
+def _is_workday(d: "_date_dt.date", holidays: set[int]) -> bool:
+    return d.weekday() < 5 and int(_date_to_serial(d)) not in holidays
+
+
+def _networkdays(a: "_date_dt.date", b: "_date_dt.date",
+                 holidays: set[int]) -> float:
+    """NETWORKDAYS: Mon–Fri days in [a, b] inclusive, minus holidays
+    that fall on weekdays; reversed ranges count negative (Excel)."""
+    if b < a:
+        return -_networkdays(b, a, holidays)
+    count = 0
+    d = a
+    while d <= b:
+        if _is_workday(d, holidays):
+            count += 1
+        d += _date_dt.timedelta(days=1)
+    return float(count)
+
+
+def _workday(start: "_date_dt.date", days: int,
+             holidays: set[int]) -> "_date_dt.date":
+    """WORKDAY: move `days` working days from start, skipping weekends
+    and holidays; the start day itself is never counted."""
+    step = 1 if days >= 0 else -1
+    remaining = abs(days)
+    d = start
+    while remaining:
+        d += _date_dt.timedelta(days=step)
+        if _is_workday(d, holidays):
+            remaining -= 1
+    return d
+
+
 def _text_format(value: object, fmt: object) -> object:
     """TEXT(value, format): the common generated-workbook formats —
     fixed decimals (0.00), thousands grouping (#,##0.00), percent
@@ -681,6 +727,37 @@ class Evaluator:
                 return self.resolve(sheet, start)
             end = f"{num_to_col(new_c + width - 1)}{new_r + height - 1}"
             return self.resolve_range(sheet, start, end)
+        if name in ("ROW", "COLUMN", "ROWS", "COLUMNS"):
+            # Reference-shape functions read the AST node, not the
+            # value: ROW(ref) is the ref's row even when the cell is
+            # empty. ROW over a range returns one row number per row
+            # (COLUMN likewise per column), so SUM(ROW(A1:A3)) works.
+            # No argument is #VALUE!: pyrecalc has no containing-cell
+            # context to answer ROW() with, stated rather than faked.
+            if len(arg_nodes) != 1:
+                return VALUE
+            node = arg_nodes[0]
+            if node[0] == "ref":
+                c, r = split_ref(node[2])
+                if name == "ROW":
+                    return float(r)
+                if name == "COLUMN":
+                    return float(c)
+                return 1.0
+            if node[0] == "range":
+                c1, r1 = split_ref(node[2])
+                c2, r2 = split_ref(node[3])
+                rows, cols = abs(r2 - r1) + 1, abs(c2 - c1) + 1
+                if name == "ROWS":
+                    return float(rows)
+                if name == "COLUMNS":
+                    return float(cols)
+                if name == "ROW":
+                    lo = min(r1, r2)
+                    return [float(lo + i) for i in range(rows)]
+                lo = min(c1, c2)
+                return [float(lo + i) for i in range(cols)]
+            return VALUE
         if name == "INDEX":
             if len(arg_nodes) not in (2, 3):
                 return VALUE
@@ -904,6 +981,34 @@ class Evaluator:
             if isinstance(b, ExcelError):
                 return b
             return _datedif(a, b, args[2])  # type: ignore[arg-type]
+        if name in ("NETWORKDAYS", "WORKDAY"):
+            # Working-day calendar math over the serial epoch. The
+            # optional holidays argument is a range (or single date)
+            # of serials; holidays on weekends change nothing, as in
+            # Excel. WORKDAY's zero-day case returns the start serial
+            # unchanged.
+            if name == "NETWORKDAYS" and len(args) not in (2, 3):
+                return VALUE
+            if name == "WORKDAY" and (
+                    len(args) not in (2, 3) or not _is_num(args[1])):
+                return VALUE
+            start = _serial_to_date(args[0])
+            if isinstance(start, ExcelError):
+                return start
+            holidays: set[int] = set()
+            if len(args) == 3:
+                hs = _holiday_serials(_flatten([args[2]]))
+                if hs is None:
+                    return VALUE
+                holidays = hs
+            if name == "NETWORKDAYS":
+                end = _serial_to_date(args[1])
+                if isinstance(end, ExcelError):
+                    return end
+                return _networkdays(start, end, holidays)  # type: ignore[arg-type]
+            out = _workday(start, int(args[1]), holidays)  # type: ignore[arg-type]
+            serial = _date_to_serial(out)
+            return serial if serial >= 0 else NUM
         if name == "VALUE":
             if len(args) != 1:
                 return VALUE

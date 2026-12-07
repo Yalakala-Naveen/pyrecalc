@@ -368,6 +368,47 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(self.val("=SUM(OFFSET(A1,1,0,2,2))", cells), 61.0)
         self.assertEqual(self.val("=SUM(OFFSET(A1:A3,0,1))", cells), 15.0)
 
+    def test_networkdays_workday_and_ref_shape(self):
+        cells = {"E1": 44930.0}  # 2023-01-04, a Wednesday holiday below
+        # Jan 2–6, 2023 is Mon–Fri; Jan 2–8 adds only the weekend.
+        self.assertEqual(
+            self.val("=NETWORKDAYS(DATE(2023,1,2),DATE(2023,1,6))", cells),
+            5.0)
+        self.assertEqual(
+            self.val("=NETWORKDAYS(DATE(2023,1,2),DATE(2023,1,8))", cells),
+            5.0)
+        self.assertEqual(
+            self.val("=NETWORKDAYS(DATE(2023,1,6),DATE(2023,1,2))", cells),
+            -5.0)
+        # A weekday holiday in a range removes one day; the same
+        # holiday passed as a scalar works too.
+        self.assertEqual(
+            self.val("=NETWORKDAYS(DATE(2023,1,2),DATE(2023,1,6),E1:E1)",
+                     cells), 4.0)
+        self.assertEqual(
+            self.val("=NETWORKDAYS(DATE(2023,1,2),DATE(2023,1,6),"
+                     "DATE(2023,1,4))", cells), 4.0)
+        # WORKDAY skips weekends and holidays; 0 days returns the start.
+        self.assertEqual(
+            self.val("=WORKDAY(DATE(2023,1,6),1)", cells), 44935.0)
+        # (Expectation corrected during the build: 2023-01-01 is
+        # serial 44927, so Fri 2022-12-30 is 44925, not 44924.)
+        self.assertEqual(
+            self.val("=WORKDAY(DATE(2023,1,2),-1)", cells), 44925.0)
+        self.assertEqual(
+            self.val("=WORKDAY(DATE(2023,1,6),1,DATE(2023,1,9))", cells),
+            44936.0)
+        self.assertEqual(
+            self.val("=WORKDAY(DATE(2023,1,2),0)", cells), 44928.0)
+        # Reference shape reads the node, not the (possibly empty) cell.
+        self.assertEqual(self.val("=ROW(B2)", cells), 2.0)
+        self.assertEqual(self.val("=COLUMN(B2)", cells), 2.0)
+        self.assertEqual(self.val("=ROWS(A1:B3)", cells), 3.0)
+        self.assertEqual(self.val("=COLUMNS(A1:B3)", cells), 2.0)
+        self.assertEqual(self.val("=SUM(ROW(A1:A3))", cells), 6.0)
+        self.assertEqual(self.val("=SUM(COLUMN(A1:C1))", cells), 6.0)
+        self.assertEqual(self.val("=ROW()", cells), ExcelError("#VALUE!"))
+
     def test_errors_are_values(self):
         self.assertEqual(self.val("=1/0"), ExcelError("#DIV/0!"))
         self.assertEqual(self.val("=NOSUCHFN(1)"), ExcelError("#NAME?"))

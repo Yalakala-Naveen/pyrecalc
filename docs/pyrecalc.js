@@ -164,6 +164,36 @@
     if (u === "MD") return Math.round((b - shiftMonths(a, monthsTotal)) / DAY_MS);
     return VALUE;
   }
+  function holidaySerials(values) {
+    const out = new Set();
+    for (const v of values) {
+      if (v === null || v === undefined) continue;
+      if (!isNum(v)) return null;
+      out.add(Math.trunc(v));
+    }
+    return out;
+  }
+  function isWorkday(d, holidays) {
+    const dow = d.getUTCDay();
+    return dow >= 1 && dow <= 5 && !holidays.has(dateToSerial(d));
+  }
+  function networkdays(a, b, holidays) {
+    if (b < a) return -networkdays(b, a, holidays);
+    let count = 0;
+    for (let t = a.getTime(); t <= b.getTime(); t += DAY_MS) {
+      if (isWorkday(new Date(t), holidays)) count++;
+    }
+    return count;
+  }
+  function workday(start, days, holidays) {
+    const step = days >= 0 ? 1 : -1;
+    let remaining = Math.abs(days), t = start.getTime();
+    while (remaining) {
+      t += step * DAY_MS;
+      if (isWorkday(new Date(t), holidays)) remaining--;
+    }
+    return new Date(t);
+  }
   function textFormat(value, fmt) {
     if (typeof fmt !== "string" || fmt === "") return VALUE;
     if (!isNum(value)) { const t = toText(value); return isErr(t) ? t : t; }
@@ -456,6 +486,27 @@
       if (height === 1 && width === 1) return resolve(base[1], start);
       return resolveRange(base[1], start, numToCol(newC + width - 1) + (newR + height - 1));
     }
+    if (["ROW", "COLUMN", "ROWS", "COLUMNS"].includes(name)) {
+      // Reference-shape functions read the AST node, not the value.
+      // No argument is #VALUE! (no containing-cell context), as in Python.
+      if (argNodes.length !== 1) return VALUE;
+      const node = argNodes[0];
+      if (node[0] === "ref") {
+        const [c, r] = splitRef(node[2]);
+        if (name === "ROW") return r;
+        if (name === "COLUMN") return c;
+        return 1;
+      }
+      if (node[0] === "range") {
+        const [c1, r1] = splitRef(node[2]), [c2, r2] = splitRef(node[3]);
+        const rows = Math.abs(r2 - r1) + 1, cols = Math.abs(c2 - c1) + 1;
+        if (name === "ROWS") return rows;
+        if (name === "COLUMNS") return cols;
+        if (name === "ROW") { const lo = Math.min(r1, r2); return Array.from({ length: rows }, (_, i) => lo + i); }
+        const lo = Math.min(c1, c2); return Array.from({ length: cols }, (_, i) => lo + i);
+      }
+      return VALUE;
+    }
     if (name === "INDEX") {
       if (![2, 3].includes(argNodes.length)) return VALUE;
       const width = rangeWidth(argNodes[0]); if (width === null) return VALUE;
@@ -571,6 +622,26 @@
         if (isErr(a)) return a;
         if (isErr(b)) return b;
         return datedif(a, b, args[2]);
+      }
+      case "NETWORKDAYS": case "WORKDAY": {
+        if (name === "NETWORKDAYS" && ![2, 3].includes(args.length)) return VALUE;
+        if (name === "WORKDAY" && (![2, 3].includes(args.length) || !isNum(args[1]))) return VALUE;
+        const start = serialToDate(args[0]);
+        if (isErr(start)) return start;
+        let holidays = new Set();
+        if (args.length === 3) {
+          const hs = holidaySerials(flatten([args[2]]));
+          if (hs === null) return VALUE;
+          holidays = hs;
+        }
+        if (name === "NETWORKDAYS") {
+          const end = serialToDate(args[1]);
+          if (isErr(end)) return end;
+          return networkdays(start, end, holidays);
+        }
+        const out = workday(start, Math.trunc(args[1]), holidays);
+        const serial = dateToSerial(out);
+        return serial >= 0 ? serial : NUM;
       }
       case "VALUE": {
         if (args.length !== 1) return VALUE;

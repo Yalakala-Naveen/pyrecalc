@@ -594,5 +594,65 @@
  {
   "formula": "OFFSET(B2,1,-1)",
   "python": "30"
+ },
+ {
+  "formula": "NETWORKDAYS(DATE(2023,1,2),DATE(2023,1,6))",
+  "python": "5"
+ },
+ {
+  "formula": "NETWORKDAYS(DATE(2023,1,2),DATE(2023,1,8))",
+  "python": "5"
+ },
+ {
+  "formula": "NETWORKDAYS(DATE(2023,1,6),DATE(2023,1,2))",
+  "python": "-5"
+ },
+ {
+  "formula": "NETWORKDAYS(DATE(2023,1,2),DATE(2023,1,6),DATE(2023,1,4))",
+  "python": "4"
+ },
+ {
+  "formula": "WORKDAY(DATE(2023,1,6),1)",
+  "python": "44935"
+ },
+ {
+  "formula": "WORKDAY(DATE(2023,1,2),-1)",
+  "python": "44925"
+ },
+ {
+  "formula": "WORKDAY(DATE(2023,1,6),1,DATE(2023,1,9))",
+  "python": "44936"
+ },
+ {
+  "formula": "WORKDAY(DATE(2023,1,2),0)",
+  "python": "44928"
+ },
+ {
+  "formula": "ROW(B2)",
+  "python": "2"
+ },
+ {
+  "formula": "COLUMN(B2)",
+  "python": "2"
+ },
+ {
+  "formula": "ROWS(A1:B3)",
+  "python": "3"
+ },
+ {
+  "formula": "COLUMNS(A1:B3)",
+  "python": "2"
+ },
+ {
+  "formula": "SUM(ROW(A1:A3))",
+  "python": "6"
+ },
+ {
+  "formula": "SUM(COLUMN(A1:C1))",
+  "python": "6"
+ },
+ {
+  "formula": "ROW()",
+  "python": "#VALUE!"
  }
 ]
