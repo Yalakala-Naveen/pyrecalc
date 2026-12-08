@@ -173,24 +173,35 @@
     }
     return out;
   }
-  function isWorkday(d, holidays) {
-    const dow = d.getUTCDay();
-    return dow >= 1 && dow <= 5 && !holidays.has(dateToSerial(d));
+  const DEFAULT_WEEKEND = new Set([5, 6]); // Sat/Sun, Mon=0 numbering
+  const WEEKEND_CODES = { 1: [5, 6], 2: [6, 0], 3: [0, 1], 4: [1, 2], 5: [2, 3], 6: [3, 4], 7: [4, 5], 11: [6], 12: [0], 13: [1], 14: [2], 15: [3], 16: [4], 17: [5] };
+  function weekendSet(spec) {
+    if (isNum(spec)) { const c = WEEKEND_CODES[Math.trunc(spec)]; return c ? new Set(c) : null; }
+    if (typeof spec === "string") {
+      if (spec.length !== 7 || /[^01]/.test(spec)) return null;
+      const out = new Set(); for (let i = 0; i < 7; i++) if (spec[i] === "1") out.add(i);
+      return out.size < 7 ? out : null;
+    }
+    return null;
   }
-  function networkdays(a, b, holidays) {
-    if (b < a) return -networkdays(b, a, holidays);
+  function isWorkday(d, holidays, weekend) {
+    const mon0 = (d.getUTCDay() + 6) % 7;
+    return !(weekend || DEFAULT_WEEKEND).has(mon0) && !holidays.has(dateToSerial(d));
+  }
+  function networkdays(a, b, holidays, weekend) {
+    if (b < a) return -networkdays(b, a, holidays, weekend);
     let count = 0;
     for (let t = a.getTime(); t <= b.getTime(); t += DAY_MS) {
-      if (isWorkday(new Date(t), holidays)) count++;
+      if (isWorkday(new Date(t), holidays, weekend)) count++;
     }
     return count;
   }
-  function workday(start, days, holidays) {
+  function workday(start, days, holidays, weekend) {
     const step = days >= 0 ? 1 : -1;
     let remaining = Math.abs(days), t = start.getTime();
     while (remaining) {
       t += step * DAY_MS;
-      if (isWorkday(new Date(t), holidays)) remaining--;
+      if (isWorkday(new Date(t), holidays, weekend)) remaining--;
     }
     return new Date(t);
   }
@@ -640,6 +651,33 @@
           return networkdays(start, end, holidays);
         }
         const out = workday(start, Math.trunc(args[1]), holidays);
+        const serial = dateToSerial(out);
+        return serial >= 0 ? serial : NUM;
+      }
+      case "NETWORKDAYS.INTL": case "WORKDAY.INTL": {
+        const isNet = name.startsWith("NETWORKDAYS");
+        if (![2, 3, 4].includes(args.length)) return VALUE;
+        if (!isNet && !isNum(args[1])) return VALUE;
+        const start = serialToDate(args[0]);
+        if (isErr(start)) return start;
+        let weekend = DEFAULT_WEEKEND, holIdx = 2;
+        if (args.length >= 3) {
+          const ws = weekendSet(args[2]);
+          if (ws === null) return VALUE;
+          weekend = ws; holIdx = 3;
+        }
+        let holidays = new Set();
+        if (args.length > holIdx) {
+          const hs = holidaySerials(flatten([args[holIdx]]));
+          if (hs === null) return VALUE;
+          holidays = hs;
+        }
+        if (isNet) {
+          const end = serialToDate(args[1]);
+          if (isErr(end)) return end;
+          return networkdays(start, end, holidays, weekend);
+        }
+        const out = workday(start, Math.trunc(args[1]), holidays, weekend);
         const serial = dateToSerial(out);
         return serial >= 0 ? serial : NUM;
       }

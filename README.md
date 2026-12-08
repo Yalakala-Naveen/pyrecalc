@@ -40,7 +40,10 @@ pyrecalc value model.xlsx "Outputs!C2"
   DATE, YEAR, MONTH, DAY, EDATE, EOMONTH, WEEKDAY, DATEDIF,
   NETWORKDAYS and WORKDAY (Mon–Fri working-day math with an optional
   holidays range; reversed NETWORKDAYS ranges count negative, as in
-  Excel) — all over the
+  Excel), plus NETWORKDAYS.INTL and WORKDAY.INTL (the weekend is an
+  explicit argument — a code number 1–7 / 11–17 or a 7-character
+  Mon..Sun 0/1 string; an invalid weekend spec is #VALUE!, never a
+  silent default) — all over the
   Excel serial; serial 0 = 1899-12-30, so serials >= 61 match Excel's
   displayed dates exactly and serials 1–59 sit one day earlier, the
   fictitious-1900-02-29 gap, stated rather than hidden

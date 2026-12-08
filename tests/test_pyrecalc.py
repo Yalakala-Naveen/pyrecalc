@@ -368,6 +368,45 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(self.val("=SUM(OFFSET(A1,1,0,2,2))", cells), 61.0)
         self.assertEqual(self.val("=SUM(OFFSET(A1:A3,0,1))", cells), 15.0)
 
+    def test_networkdays_intl_workday_intl(self):
+        cells = {"E1": 44930.0}
+        # .INTL variants: code 11 = Sunday-only weekend, so Saturday
+        # counts as a working day; code 7 = Fri/Sat weekend.
+        self.assertEqual(
+            self.val("=NETWORKDAYS.INTL(DATE(2023,1,2),DATE(2023,1,8),11)",
+                     cells), 6.0)
+        self.assertEqual(
+            self.val("=NETWORKDAYS.INTL(DATE(2023,1,2),DATE(2023,1,8),7)",
+                     cells), 5.0)
+        # Weekend as a Mon..Sun 0/1 string: Sat/Sun, then Monday-only.
+        self.assertEqual(
+            self.val('=NETWORKDAYS.INTL(DATE(2023,1,2),DATE(2023,1,6),'
+                     '"0000011")', cells), 5.0)
+        self.assertEqual(
+            self.val('=NETWORKDAYS.INTL(DATE(2023,1,2),DATE(2023,1,6),'
+                     '"1000000")', cells), 4.0)
+        # Holidays ride in the fourth argument, after the weekend.
+        self.assertEqual(
+            self.val("=NETWORKDAYS.INTL(DATE(2023,1,2),DATE(2023,1,6),11,"
+                     "DATE(2023,1,4))", cells), 4.0)
+        # Invalid weekend specs are #VALUE!, never a silent default.
+        self.assertEqual(
+            self.val("=NETWORKDAYS.INTL(DATE(2023,1,2),DATE(2023,1,6),8)",
+                     cells), ExcelError("#VALUE!"))
+        self.assertEqual(
+            self.val('=NETWORKDAYS.INTL(DATE(2023,1,2),DATE(2023,1,6),'
+                     '"1111111")', cells), ExcelError("#VALUE!"))
+        # WORKDAY.INTL: with a Sunday-only weekend, Saturday is the
+        # next working day after Friday; a Saturday holiday pushes on.
+        self.assertEqual(
+            self.val("=WORKDAY.INTL(DATE(2023,1,6),1,11)", cells), 44933.0)
+        self.assertEqual(
+            self.val('=WORKDAY.INTL(DATE(2023,1,6),1,"0000010")', cells),
+            44934.0)
+        self.assertEqual(
+            self.val("=WORKDAY.INTL(DATE(2023,1,6),1,11,DATE(2023,1,7))",
+                     cells), 44935.0)
+
     def test_networkdays_workday_and_ref_shape(self):
         cells = {"E1": 44930.0}  # 2023-01-04, a Wednesday holiday below
         # Jan 2–6, 2023 is Mon–Fri; Jan 2–8 adds only the weekend.

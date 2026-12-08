@@ -273,35 +273,65 @@ def _holiday_serials(values: list) -> set[int] | None:
     return out
 
 
-def _is_workday(d: "_date_dt.date", holidays: set[int]) -> bool:
-    return d.weekday() < 5 and int(_date_to_serial(d)) not in holidays
+_DEFAULT_WEEKEND = frozenset({5, 6})  # Sat/Sun, Mon=0 numbering
+
+# Excel weekend codes for the .INTL functions: code -> Mon=0 weekday set.
+_WEEKEND_CODES: dict[int, frozenset[int]] = {
+    1: frozenset({5, 6}), 2: frozenset({6, 0}), 3: frozenset({0, 1}),
+    4: frozenset({1, 2}), 5: frozenset({2, 3}), 6: frozenset({3, 4}),
+    7: frozenset({4, 5}), 11: frozenset({6}), 12: frozenset({0}),
+    13: frozenset({1}), 14: frozenset({2}), 15: frozenset({3}),
+    16: frozenset({4}), 17: frozenset({5}),
+}
+
+
+def _weekend_set(spec: object) -> frozenset[int] | None:
+    """Weekend argument of NETWORKDAYS.INTL / WORKDAY.INTL -> Mon=0
+    weekday set, or None for an invalid spec (#VALUE! in Excel).
+    Accepts a code number (1-7, 11-17) or a 7-character string of
+    0/1 for Mon..Sun; an all-weekend string is invalid, as in Excel."""
+    if _is_num(spec):
+        return _WEEKEND_CODES.get(int(float(spec)))  # type: ignore[arg-type]
+    if isinstance(spec, str):
+        if len(spec) != 7 or any(c not in "01" for c in spec):
+            return None
+        out = frozenset(i for i, c in enumerate(spec) if c == "1")
+        return out if len(out) < 7 else None
+    return None
+
+
+def _is_workday(d: "_date_dt.date", holidays: set[int],
+                weekend: frozenset[int] = _DEFAULT_WEEKEND) -> bool:
+    return d.weekday() not in weekend and int(_date_to_serial(d)) not in holidays
 
 
 def _networkdays(a: "_date_dt.date", b: "_date_dt.date",
-                 holidays: set[int]) -> float:
-    """NETWORKDAYS: Mon–Fri days in [a, b] inclusive, minus holidays
-    that fall on weekdays; reversed ranges count negative (Excel)."""
+                 holidays: set[int],
+                 weekend: frozenset[int] = _DEFAULT_WEEKEND) -> float:
+    """NETWORKDAYS: working days in [a, b] inclusive, minus holidays
+    that fall on working days; reversed ranges count negative (Excel)."""
     if b < a:
-        return -_networkdays(b, a, holidays)
+        return -_networkdays(b, a, holidays, weekend)
     count = 0
     d = a
     while d <= b:
-        if _is_workday(d, holidays):
+        if _is_workday(d, holidays, weekend):
             count += 1
         d += _date_dt.timedelta(days=1)
     return float(count)
 
 
 def _workday(start: "_date_dt.date", days: int,
-             holidays: set[int]) -> "_date_dt.date":
-    """WORKDAY: move `days` working days from start, skipping weekends
-    and holidays; the start day itself is never counted."""
+             holidays: set[int],
+             weekend: frozenset[int] = _DEFAULT_WEEKEND) -> "_date_dt.date":
+    """WORKDAY: move `days` working days from start, skipping weekend
+    days and holidays; the start day itself is never counted."""
     step = 1 if days >= 0 else -1
     remaining = abs(days)
     d = start
     while remaining:
         d += _date_dt.timedelta(days=step)
-        if _is_workday(d, holidays):
+        if _is_workday(d, holidays, weekend):
             remaining -= 1
     return d
 
@@ -1007,6 +1037,40 @@ class Evaluator:
                     return end
                 return _networkdays(start, end, holidays)  # type: ignore[arg-type]
             out = _workday(start, int(args[1]), holidays)  # type: ignore[arg-type]
+            serial = _date_to_serial(out)
+            return serial if serial >= 0 else NUM
+        if name in ("NETWORKDAYS.INTL", "WORKDAY.INTL"):
+            # .INTL variants: an explicit weekend argument (code number
+            # or 7-char Mon..Sun string) sits between the dates/days
+            # and the optional holidays. Omitted weekend = Sat/Sun.
+            is_net = name.startswith("NETWORKDAYS")
+            if len(args) not in (2, 3, 4):
+                return VALUE
+            if not is_net and not _is_num(args[1]):
+                return VALUE
+            start = _serial_to_date(args[0])
+            if isinstance(start, ExcelError):
+                return start
+            weekend = _DEFAULT_WEEKEND
+            hol_idx = 2
+            if len(args) >= 3:
+                ws = _weekend_set(args[2])
+                if ws is None:
+                    return VALUE
+                weekend = ws
+                hol_idx = 3
+            holidays = set()
+            if len(args) > hol_idx:
+                hs = _holiday_serials(_flatten([args[hol_idx]]))
+                if hs is None:
+                    return VALUE
+                holidays = hs
+            if is_net:
+                end = _serial_to_date(args[1])
+                if isinstance(end, ExcelError):
+                    return end
+                return _networkdays(start, end, holidays, weekend)  # type: ignore[arg-type]
+            out = _workday(start, int(args[1]), holidays, weekend)  # type: ignore[arg-type]
             serial = _date_to_serial(out)
             return serial if serial >= 0 else NUM
         if name == "VALUE":
