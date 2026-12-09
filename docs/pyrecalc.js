@@ -634,6 +634,21 @@
         if (isErr(b)) return b;
         return datedif(a, b, args[2]);
       }
+      case "TIME": {
+        if (args.length !== 3 || !args.every(isNum)) return VALUE;
+        const [h, m, s] = args.map(Math.trunc);
+        const total = h * 3600 + m * 60 + s;
+        if (total < 0) return NUM;
+        return (total % 86400) / 86400;
+      }
+      case "HOUR": case "MINUTE": case "SECOND": {
+        if (args.length !== 1 || !isNum(args[0])) return VALUE;
+        if (args[0] < 0) return NUM;
+        const secs = Math.round((args[0] - Math.floor(args[0])) * 86400) % 86400;
+        if (name === "HOUR") return Math.floor(secs / 3600);
+        if (name === "MINUTE") return Math.floor((secs % 3600) / 60);
+        return secs % 60;
+      }
       case "NETWORKDAYS": case "WORKDAY": {
         if (name === "NETWORKDAYS" && ![2, 3].includes(args.length)) return VALUE;
         if (name === "WORKDAY" && (![2, 3].includes(args.length) || !isNum(args[1]))) return VALUE;

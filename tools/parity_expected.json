@@ -694,5 +694,53 @@
  {
   "formula": "ROW()",
   "python": "#VALUE!"
+ },
+ {
+  "formula": "TIME(12,0,0)",
+  "python": "0.5"
+ },
+ {
+  "formula": "TIME(0,90,0)",
+  "python": "0.0625"
+ },
+ {
+  "formula": "TIME(13,30,0)",
+  "python": "0.5625"
+ },
+ {
+  "formula": "HOUR(TIME(13,30,15))",
+  "python": "13"
+ },
+ {
+  "formula": "MINUTE(TIME(13,30,15))",
+  "python": "30"
+ },
+ {
+  "formula": "SECOND(TIME(13,30,15))",
+  "python": "15"
+ },
+ {
+  "formula": "HOUR(0.75)",
+  "python": "18"
+ },
+ {
+  "formula": "MINUTE(44927.5625)",
+  "python": "30"
+ },
+ {
+  "formula": "SECOND(TIME(0,0,90))",
+  "python": "30"
+ },
+ {
+  "formula": "HOUR(TIME(25,0,0))",
+  "python": "1"
+ },
+ {
+  "formula": "HOUR(-1)",
+  "python": "#NUM!"
+ },
+ {
+  "formula": "TIME(-1,0,0)",
+  "python": "#NUM!"
  }
 ]

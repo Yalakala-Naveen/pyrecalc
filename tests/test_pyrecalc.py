@@ -407,6 +407,26 @@ class EvaluatorTests(unittest.TestCase):
             self.val("=WORKDAY.INTL(DATE(2023,1,6),1,11,DATE(2023,1,7))",
                      cells), 44935.0)
 
+    def test_time_hour_minute_second(self):
+        cells = {}
+        # TIME is the fraction of the day; overflow rolls forward
+        # and the total wraps at 24h, as in Excel.
+        self.assertEqual(self.val("=TIME(12,0,0)", cells), 0.5)
+        self.assertEqual(self.val("=TIME(0,90,0)", cells), 0.0625)
+        self.assertEqual(self.val("=TIME(25,0,0)", cells), 1 / 24)
+        # A negative total is #NUM!, never a wrapped time.
+        self.assertEqual(self.val("=TIME(-1,0,0)", cells),
+                         ExcelError("#NUM!"))
+        # HOUR/MINUTE/SECOND read the time part of a serial and
+        # discard the date part.
+        self.assertEqual(self.val("=HOUR(TIME(13,30,15))", cells), 13.0)
+        self.assertEqual(self.val("=MINUTE(TIME(13,30,15))", cells), 30.0)
+        self.assertEqual(self.val("=SECOND(TIME(13,30,15))", cells), 15.0)
+        self.assertEqual(self.val("=HOUR(44927.75)", cells), 18.0)
+        self.assertEqual(self.val("=MINUTE(44927.5625)", cells), 30.0)
+        self.assertEqual(self.val("=SECOND(TIME(0,0,90))", cells), 30.0)
+        self.assertEqual(self.val("=HOUR(-1)", cells), ExcelError("#NUM!"))
+
     def test_networkdays_workday_and_ref_shape(self):
         cells = {"E1": 44930.0}  # 2023-01-04, a Wednesday holiday below
         # Jan 2–6, 2023 is Mon–Fri; Jan 2–8 adds only the weekend.

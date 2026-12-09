@@ -260,6 +260,19 @@ def _datedif(a: "_date_dt.date", b: "_date_dt.date", unit: str) -> object:
     return VALUE
 
 
+def _time_seconds(v: object) -> object:
+    """Serial -> seconds since midnight (0..86399), or an ExcelError.
+    The date part is discarded, as in Excel's HOUR/MINUTE/SECOND; a
+    negative serial is #NUM!. Rounding to the nearest second absorbs
+    the binary-float residue of TIME() fractions."""
+    if not _is_num(v):
+        return VALUE
+    x = float(v)  # type: ignore[arg-type]
+    if x < 0:
+        return NUM
+    return int(round((x - math.floor(x)) * 86400.0)) % 86400
+
+
 def _holiday_serials(values: list) -> set[int] | None:
     """Holiday list -> set of serial ints; None if any entry is not a
     date-like number (Excel treats a bad holiday entry as #VALUE!)."""
@@ -1011,6 +1024,29 @@ class Evaluator:
             if isinstance(b, ExcelError):
                 return b
             return _datedif(a, b, args[2])  # type: ignore[arg-type]
+        if name == "TIME":
+            # TIME(hour, minute, second) — each argument truncates to
+            # an integer and overflow rolls forward (TIME(0,90,0) is
+            # 01:30); the result is the fraction of the day, wrapped
+            # at 24h. A negative total is #NUM!, as in Excel.
+            if len(args) != 3 or not all(_is_num(a) for a in args):
+                return VALUE
+            h, m, s = (int(a) for a in args)  # type: ignore[arg-type]
+            total = h * 3600 + m * 60 + s
+            if total < 0:
+                return NUM
+            return (total % 86400) / 86400.0
+        if name in ("HOUR", "MINUTE", "SECOND"):
+            if len(args) != 1:
+                return VALUE
+            secs = _time_seconds(args[0])
+            if isinstance(secs, ExcelError):
+                return secs
+            if name == "HOUR":
+                return float(secs // 3600)  # type: ignore[operator]
+            if name == "MINUTE":
+                return float((secs % 3600) // 60)  # type: ignore[operator]
+            return float(secs % 60)  # type: ignore[operator]
         if name in ("NETWORKDAYS", "WORKDAY"):
             # Working-day calendar math over the serial epoch. The
             # optional holidays argument is a range (or single date)
