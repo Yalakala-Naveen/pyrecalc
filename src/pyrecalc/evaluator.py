@@ -160,7 +160,8 @@ def _value_from_text(v: object) -> object:
     plain numeric strings — optional sign, thousands separators, a
     trailing % (divided by 100), one leading currency symbol
     ($ € £ ¥), and parentheses for negatives. Date/time strings are
-    out of scope and return #VALUE!, as does any other text."""
+    out of scope here and return #VALUE! (DATEVALUE / TIMEVALUE own
+    those), as does any other text."""
     if _is_num(v):
         return float(v)  # type: ignore[arg-type]
     if not isinstance(v, str):
@@ -271,6 +272,125 @@ def _time_seconds(v: object) -> object:
     if x < 0:
         return NUM
     return int(round((x - math.floor(x)) * 86400.0)) % 86400
+
+
+_MONTH_LOOKUP: dict[str, int] = {}
+for _i, _n in enumerate(_MONTHS_FULL):
+    _MONTH_LOOKUP[_n.lower()] = _i + 1
+    _MONTH_LOOKUP[_n[:3].lower()] = _i + 1
+
+_DATE_ISO_RE = re.compile(r"^(\d{4})-(\d{1,2})-(\d{1,2})$")
+_DATE_MDY_RE = re.compile(r"^(\d{1,2})([/-])(\d{1,2})\2(\d{2,4})$")
+_DATE_DMONY_RE = re.compile(r"^(\d{1,2})[-\s]([A-Za-z]+)[-\s](\d{2,4})$")
+_DATE_MONDY_RE = re.compile(r"^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{2,4})$")
+_TIME_TAIL_RE = re.compile(
+    r"\s+(\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:[AaPp][Mm])?)$")
+_TIME_RE = re.compile(
+    r"^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?\s*([AaPp][Mm])?$")
+
+
+def _make_date(y: int, m: int, d: int) -> "_date_dt.date | None":
+    """Build a date with Excel's two-digit-year rule (00-29 -> 2000s,
+    30-99 -> 1900s); None for an invalid or pre-1900 date."""
+    if y < 100:
+        y += 2000 if y <= 29 else 1900
+    try:
+        out = _date_dt.date(y, m, d)
+    except ValueError:
+        return None
+    return out if out >= _date_dt.date(1900, 1, 1) else None
+
+
+def _parse_date_text(s: str) -> "_date_dt.date | None":
+    """Parse the deterministic DATEVALUE date shapes: ISO yyyy-m-d,
+    US m/d/y or m-d-y, d-Mon-y, and Month d, y (full or 3-letter month
+    names). A year is always required — Excel's current-year default
+    for a missing year is non-deterministic and stays out of scope."""
+    m = _DATE_ISO_RE.match(s)
+    if m:
+        return _make_date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    m = _DATE_MDY_RE.match(s)
+    if m:
+        return _make_date(int(m.group(4)), int(m.group(1)), int(m.group(3)))
+    m = _DATE_DMONY_RE.match(s)
+    if m:
+        mon = _MONTH_LOOKUP.get(m.group(2).lower())
+        return None if mon is None else _make_date(
+            int(m.group(3)), mon, int(m.group(1)))
+    m = _DATE_MONDY_RE.match(s)
+    if m:
+        mon = _MONTH_LOOKUP.get(m.group(1).lower())
+        return None if mon is None else _make_date(
+            int(m.group(3)), mon, int(m.group(2)))
+    return None
+
+
+def _parse_time_text(s: str) -> "float | None":
+    """Parse a TIMEVALUE time shape (h:mm, h:mm:ss, optional fractional
+    seconds, optional AM/PM) into seconds since midnight; None when
+    the shape or a field range is invalid (#VALUE! in Excel)."""
+    m = _TIME_RE.match(s)
+    if not m:
+        return None
+    h, mi = int(m.group(1)), int(m.group(2))
+    sec = int(m.group(3)) if m.group(3) else 0
+    frac = float("0." + m.group(4)) if m.group(4) else 0.0
+    if mi > 59 or sec > 59:
+        return None
+    ampm = m.group(5)
+    if ampm:
+        if not 1 <= h <= 12:
+            return None
+        if ampm.lower() == "pm":
+            h = h % 12 + 12
+        else:
+            h = h % 12
+    elif h > 23:
+        return None
+    return h * 3600 + mi * 60 + sec + frac
+
+
+def _split_datetime(s: str) -> "tuple[str, str] | None":
+    """Split a combined 'date time' string into its two parts."""
+    m = _TIME_TAIL_RE.search(s)
+    if not m:
+        return None
+    return s[:m.start()].strip(), m.group(1).strip()
+
+
+def _datevalue_from_text(v: object) -> object:
+    """DATEVALUE(text): the serial for a date written as text, in the
+    shapes _parse_date_text accepts. A combined date+time string keeps
+    only its date part, as in Excel. Anything else — a number, an
+    unrecognised shape, an invalid date — is #VALUE!."""
+    if not isinstance(v, str):
+        return VALUE
+    s = v.strip()
+    if not s:
+        return VALUE
+    d = _parse_date_text(s)
+    if d is None:
+        split = _split_datetime(s)
+        if split is not None and _parse_time_text(split[1]) is not None:
+            d = _parse_date_text(split[0])
+    return VALUE if d is None else _date_to_serial(d)
+
+
+def _timevalue_from_text(v: object) -> object:
+    """TIMEVALUE(text): the fraction of the day for a time written as
+    text. A combined date+time string keeps only its time part, as in
+    Excel. Anything else is #VALUE!."""
+    if not isinstance(v, str):
+        return VALUE
+    s = v.strip()
+    if not s:
+        return VALUE
+    t = _parse_time_text(s)
+    if t is None:
+        split = _split_datetime(s)
+        if split is not None and _parse_date_text(split[0]) is not None:
+            t = _parse_time_text(split[1])
+    return VALUE if t is None else t / 86400.0
 
 
 def _holiday_serials(values: list) -> set[int] | None:
@@ -1113,6 +1233,14 @@ class Evaluator:
             if len(args) != 1:
                 return VALUE
             return _value_from_text(args[0])
+        if name == "DATEVALUE":
+            if len(args) != 1:
+                return VALUE
+            return _datevalue_from_text(args[0])
+        if name == "TIMEVALUE":
+            if len(args) != 1:
+                return VALUE
+            return _timevalue_from_text(args[0])
         if name == "TEXT":
             if len(args) != 2:
                 return VALUE

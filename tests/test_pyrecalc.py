@@ -427,6 +427,54 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(self.val("=SECOND(TIME(0,0,90))", cells), 30.0)
         self.assertEqual(self.val("=HOUR(-1)", cells), ExcelError("#NUM!"))
 
+    def test_datevalue_timevalue(self):
+        cells = {}
+        # DATEVALUE: every accepted shape lands on the same serial
+        # DATE(2023,1,1) builds (44927).
+        for text in ("2023-01-01", "1/1/2023", "1-1-2023", "1-Jan-2023",
+                     "1 Jan 2023", "January 1, 2023", "Jan 1, 2023",
+                     "1/1/23"):
+            self.assertEqual(
+                self.val(f'=DATEVALUE("{text}")', cells), 44927.0, text)
+        # Two-digit years 30-99 land in the 1900s (Excel's rule).
+        self.assertEqual(self.val('=DATEVALUE("1/1/30")', cells),
+                         self.val("=DATE(1930,1,1)", cells))
+        # A combined date+time string keeps only its date part.
+        self.assertEqual(
+            self.val('=DATEVALUE("2023-01-01 13:30")', cells), 44927.0)
+        self.assertEqual(
+            self.val('=DATEVALUE("January 1, 2023 1:30 PM")', cells),
+            44927.0)
+        # Invalid dates, missing years, and non-text are #VALUE!.
+        for bad in ("2023-02-30", "hello", "1-Jan", "13/1/2023"):
+            self.assertEqual(
+                self.val(f'=DATEVALUE("{bad}")', cells),
+                ExcelError("#VALUE!"), bad)
+        self.assertEqual(self.val("=DATEVALUE(44927)", cells),
+                         ExcelError("#VALUE!"))
+        # TIMEVALUE: the fraction of the day; AM/PM folds into 24h.
+        self.assertEqual(self.val('=TIMEVALUE("13:30")', cells), 0.5625)
+        self.assertEqual(self.val('=TIMEVALUE("1:30 PM")', cells), 0.5625)
+        self.assertEqual(self.val('=TIMEVALUE("12:00 AM")', cells), 0.0)
+        self.assertEqual(self.val('=TIMEVALUE("12:00 PM")', cells), 0.5)
+        self.assertEqual(self.val('=TIMEVALUE("13:30:15")', cells),
+                         48615 / 86400)
+        # A combined date+time string keeps only its time part.
+        self.assertEqual(
+            self.val('=TIMEVALUE("2023-01-01 13:30")', cells), 0.5625)
+        # Out-of-range fields and non-text are #VALUE!.
+        for bad in ("25:00", "13:60", "hello"):
+            self.assertEqual(
+                self.val(f'=TIMEVALUE("{bad}")', cells),
+                ExcelError("#VALUE!"), bad)
+        self.assertEqual(self.val("=TIMEVALUE(0.5)", cells),
+                         ExcelError("#VALUE!"))
+        # The pair round-trips through the existing readers.
+        self.assertEqual(
+            self.val('=HOUR(TIMEVALUE("13:30:15"))', cells), 13.0)
+        self.assertEqual(
+            self.val('=YEAR(DATEVALUE("2023-01-01"))', cells), 2023.0)
+
     def test_networkdays_workday_and_ref_shape(self):
         cells = {"E1": 44930.0}  # 2023-01-04, a Wednesday holiday below
         # Jan 2–6, 2023 is Mon–Fri; Jan 2–8 adds only the weekend.

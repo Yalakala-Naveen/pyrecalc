@@ -128,6 +128,68 @@
     return pct ? out / 100 : out;
   }
   function roundHalfAway(x, places) { const f = Math.pow(10, places); return Math.floor(Math.abs(x) * f + 0.5) / f * (x >= 0 ? 1 : -1); }
+  const MONTH_LOOKUP = {};
+  MONTHS_FULL.forEach((n, i) => { MONTH_LOOKUP[n.toLowerCase()] = i + 1; MONTH_LOOKUP[n.slice(0, 3).toLowerCase()] = i + 1; });
+  const DATE_ISO_RE = /^(\d{4})-(\d{1,2})-(\d{1,2})$/;
+  const DATE_MDY_RE = /^(\d{1,2})([/-])(\d{1,2})\2(\d{2,4})$/;
+  const DATE_DMONY_RE = /^(\d{1,2})[-\s]([A-Za-z]+)[-\s](\d{2,4})$/;
+  const DATE_MONDY_RE = /^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{2,4})$/;
+  const TIME_TAIL_RE = /\s+(\d{1,2}:\d{2}(?::\d{2}(?:\.\d+)?)?\s*(?:[AaPp][Mm])?)$/;
+  const TIME_RE = /^(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?\s*([AaPp][Mm])?$/;
+  function makeDate(y, m, d) {
+    if (y < 100) y += y <= 29 ? 2000 : 1900;
+    const out = new Date(Date.UTC(y, m - 1, d));
+    if (out.getUTCFullYear() !== y || out.getUTCMonth() !== m - 1 || out.getUTCDate() !== d) return null;
+    return out.getTime() >= Date.UTC(1900, 0, 1) ? out : null;
+  }
+  function parseDateText(s) {
+    let m = DATE_ISO_RE.exec(s);
+    if (m) return makeDate(+m[1], +m[2], +m[3]);
+    m = DATE_MDY_RE.exec(s);
+    if (m) return makeDate(+m[4], +m[1], +m[3]);
+    m = DATE_DMONY_RE.exec(s);
+    if (m) { const mon = MONTH_LOOKUP[m[2].toLowerCase()]; return mon ? makeDate(+m[3], mon, +m[1]) : null; }
+    m = DATE_MONDY_RE.exec(s);
+    if (m) { const mon = MONTH_LOOKUP[m[1].toLowerCase()]; return mon ? makeDate(+m[3], mon, +m[2]) : null; }
+    return null;
+  }
+  function parseTimeText(s) {
+    const m = TIME_RE.exec(s);
+    if (!m) return null;
+    let h = +m[1]; const mi = +m[2];
+    const sec = m[3] ? +m[3] : 0;
+    const frac = m[4] ? parseFloat("0." + m[4]) : 0;
+    if (mi > 59 || sec > 59) return null;
+    if (m[5]) {
+      if (h < 1 || h > 12) return null;
+      h = m[5].toLowerCase() === "pm" ? h % 12 + 12 : h % 12;
+    } else if (h > 23) return null;
+    return h * 3600 + mi * 60 + sec + frac;
+  }
+  function splitDatetime(s) {
+    const m = TIME_TAIL_RE.exec(s);
+    return m ? [s.slice(0, m.index).trim(), m[1].trim()] : null;
+  }
+  function datevalueFromText(v) {
+    if (typeof v !== "string") return VALUE;
+    const s = v.trim(); if (s === "") return VALUE;
+    let d = parseDateText(s);
+    if (d === null) {
+      const split = splitDatetime(s);
+      if (split && parseTimeText(split[1]) !== null) d = parseDateText(split[0]);
+    }
+    return d === null ? VALUE : dateToSerial(d);
+  }
+  function timevalueFromText(v) {
+    if (typeof v !== "string") return VALUE;
+    const s = v.trim(); if (s === "") return VALUE;
+    let t = parseTimeText(s);
+    if (t === null) {
+      const split = splitDatetime(s);
+      if (split && parseDateText(split[0]) !== null) t = parseTimeText(split[1]);
+    }
+    return t === null ? VALUE : t / 86400;
+  }
   // Excel serial convention (shared with TEXT): serial 0 = 1899-12-30 UTC.
   const EPOCH_MS = Date.UTC(1899, 11, 30);
   const DAY_MS = 86400000;
@@ -699,6 +761,14 @@
       case "VALUE": {
         if (args.length !== 1) return VALUE;
         return valueFromText(args[0]);
+      }
+      case "DATEVALUE": {
+        if (args.length !== 1) return VALUE;
+        return datevalueFromText(args[0]);
+      }
+      case "TIMEVALUE": {
+        if (args.length !== 1) return VALUE;
+        return timevalueFromText(args[0]);
       }
       case "TEXT": {
         if (args.length !== 2) return VALUE;

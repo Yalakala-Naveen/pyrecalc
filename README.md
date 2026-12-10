@@ -43,7 +43,14 @@ pyrecalc value model.xlsx "Outputs!C2"
   Excel), plus NETWORKDAYS.INTL and WORKDAY.INTL (the weekend is an
   explicit argument — a code number 1–7 / 11–17 or a 7-character
   Mon..Sun 0/1 string; an invalid weekend spec is #VALUE!, never a
-  silent default), plus TIME, HOUR, MINUTE and SECOND (TIME builds
+  silent default), plus DATEVALUE and TIMEVALUE (text-to-serial:
+  DATEVALUE takes ISO yyyy-m-d, US m/d/y, d-Mon-y and "Month d, y"
+  shapes — a year is always required, because Excel's current-year
+  default for a missing year is non-deterministic — and TIMEVALUE
+  takes h:mm[:ss] with optional fractional seconds and AM/PM; a
+  combined date+time string keeps only the part each function asks
+  for, and anything unparseable is #VALUE!, which also closes the
+  date/time-string exclusion VALUE has always stated), plus TIME, HOUR, MINUTE and SECOND (TIME builds
   the fraction of the day with overflow rolling forward and wrapping
   at 24h; the readers discard the date part of a serial; a negative
   total or serial is #NUM!) — all over the

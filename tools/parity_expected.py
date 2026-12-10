@@ -99,6 +99,16 @@ FORMULAS = [
     "SECOND(TIME(13,30,15))", "HOUR(0.75)", "MINUTE(44927.5625)",
     "SECOND(TIME(0,0,90))", "HOUR(TIME(25,0,0))", "HOUR(-1)",
     "TIME(-1,0,0)",
+    "DATEVALUE(\"2023-01-01\")", "DATEVALUE(\"1/1/2023\")",
+    "DATEVALUE(\"1-Jan-2023\")", "DATEVALUE(\"January 1, 2023\")",
+    "DATEVALUE(\"1/1/23\")", "DATEVALUE(\"1/1/30\")",
+    "DATEVALUE(\"2023-01-01 13:30\")", "DATEVALUE(\"2023-02-30\")",
+    "DATEVALUE(\"hello\")", "DATEVALUE(44927)",
+    "TIMEVALUE(\"13:30\")", "TIMEVALUE(\"1:30 PM\")",
+    "TIMEVALUE(\"12:00 AM\")", "TIMEVALUE(\"12:00 PM\")",
+    "TIMEVALUE(\"13:30:15\")", "TIMEVALUE(\"2023-01-01 13:30\")",
+    "TIMEVALUE(\"25:00\")", "TIMEVALUE(\"hello\")",
+    "HOUR(TIMEVALUE(\"13:30:15\"))",
 ]
 
 

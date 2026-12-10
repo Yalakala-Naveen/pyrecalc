@@ -742,5 +742,81 @@
  {
   "formula": "TIME(-1,0,0)",
   "python": "#NUM!"
+ },
+ {
+  "formula": "DATEVALUE(\"2023-01-01\")",
+  "python": "44927"
+ },
+ {
+  "formula": "DATEVALUE(\"1/1/2023\")",
+  "python": "44927"
+ },
+ {
+  "formula": "DATEVALUE(\"1-Jan-2023\")",
+  "python": "44927"
+ },
+ {
+  "formula": "DATEVALUE(\"January 1, 2023\")",
+  "python": "44927"
+ },
+ {
+  "formula": "DATEVALUE(\"1/1/23\")",
+  "python": "44927"
+ },
+ {
+  "formula": "DATEVALUE(\"1/1/30\")",
+  "python": "10959"
+ },
+ {
+  "formula": "DATEVALUE(\"2023-01-01 13:30\")",
+  "python": "44927"
+ },
+ {
+  "formula": "DATEVALUE(\"2023-02-30\")",
+  "python": "#VALUE!"
+ },
+ {
+  "formula": "DATEVALUE(\"hello\")",
+  "python": "#VALUE!"
+ },
+ {
+  "formula": "DATEVALUE(44927)",
+  "python": "#VALUE!"
+ },
+ {
+  "formula": "TIMEVALUE(\"13:30\")",
+  "python": "0.5625"
+ },
+ {
+  "formula": "TIMEVALUE(\"1:30 PM\")",
+  "python": "0.5625"
+ },
+ {
+  "formula": "TIMEVALUE(\"12:00 AM\")",
+  "python": "0"
+ },
+ {
+  "formula": "TIMEVALUE(\"12:00 PM\")",
+  "python": "0.5"
+ },
+ {
+  "formula": "TIMEVALUE(\"13:30:15\")",
+  "python": "0.5626736111111111"
+ },
+ {
+  "formula": "TIMEVALUE(\"2023-01-01 13:30\")",
+  "python": "0.5625"
+ },
+ {
+  "formula": "TIMEVALUE(\"25:00\")",
+  "python": "#VALUE!"
+ },
+ {
+  "formula": "TIMEVALUE(\"hello\")",
+  "python": "#VALUE!"
+ },
+ {
+  "formula": "HOUR(TIMEVALUE(\"13:30:15\"))",
+  "python": "13"
  }
 ]
