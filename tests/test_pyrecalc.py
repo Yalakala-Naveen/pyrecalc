@@ -345,6 +345,40 @@ class EvaluatorTests(unittest.TestCase):
             self.val('=DATEDIF(DATE(2024,1,1),DATE(2023,1,1),"D")', cells),
             ExcelError("#NUM!"))
 
+    def test_days360_and_yearfrac(self):
+        cells = {}
+        v = lambda f: self.val(f, cells)  # noqa: E731
+        # DAYS360 US (NASD) method
+        self.assertEqual(v("=DAYS360(DATE(2011,1,30),DATE(2011,2,1))"), 1.0)
+        self.assertEqual(v("=DAYS360(DATE(2011,1,31),DATE(2011,2,1))"), 1.0)
+        self.assertEqual(v("=DAYS360(DATE(2023,1,1),DATE(2023,7,1))"), 180.0)
+        # Feb-last start becomes the 30th; a 31st end follows it to 30
+        self.assertEqual(v("=DAYS360(DATE(2023,2,28),DATE(2023,3,31))"), 30.0)
+        # European method never moves February's last day
+        self.assertEqual(
+            v("=DAYS360(DATE(2023,2,28),DATE(2023,3,31),TRUE)"), 32.0)
+        # A 31st end with a start before the 30th rolls to the next month
+        self.assertEqual(v("=DAYS360(DATE(2023,1,15),DATE(2023,1,31))"), 16.0)
+        self.assertEqual(
+            v("=DAYS360(DATE(2023,1,15),DATE(2023,1,31),TRUE)"), 15.0)
+        # YEARFRAC bases
+        self.assertEqual(v("=YEARFRAC(DATE(2023,1,1),DATE(2023,7,1))"), 0.5)
+        self.assertEqual(v("=YEARFRAC(DATE(2023,1,1),DATE(2023,7,1),4)"), 0.5)
+        self.assertAlmostEqual(
+            v("=YEARFRAC(DATE(2023,1,1),DATE(2023,7,1),3)"), 181 / 365)
+        self.assertAlmostEqual(
+            v("=YEARFRAC(DATE(2023,1,1),DATE(2023,7,1),2)"), 181 / 360)
+        self.assertAlmostEqual(
+            v("=YEARFRAC(DATE(2023,1,1),DATE(2023,7,1),1)"), 181 / 365)
+        self.assertAlmostEqual(
+            v("=YEARFRAC(DATE(2024,1,1),DATE(2024,7,1),1)"), 182 / 366)
+        self.assertEqual(
+            v("=YEARFRAC(DATE(2023,7,1),DATE(2023,1,1))"),
+            ExcelError("#NUM!"))
+        self.assertEqual(
+            v("=YEARFRAC(DATE(2023,1,1),DATE(2023,7,1),5)"),
+            ExcelError("#NUM!"))
+
     def test_choose_and_offset(self):
         cells = {"A1": 10, "A2": 20, "A3": 30,
                  "B1": 4, "B2": 5, "B3": 6}

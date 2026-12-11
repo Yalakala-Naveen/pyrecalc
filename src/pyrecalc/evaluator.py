@@ -261,6 +261,72 @@ def _datedif(a: "_date_dt.date", b: "_date_dt.date", unit: str) -> object:
     return VALUE
 
 
+def _is_feb_last(d: "_date_dt.date") -> bool:
+    return d.month == 2 and (d + _date_dt.timedelta(days=1)).month == 3
+
+
+def _days360(a: "_date_dt.date", b: "_date_dt.date",
+             european: bool = False) -> float:
+    """DAYS360: days between two dates on a 30/360 calendar.
+    US (NASD) method by default: a 31st becomes the 30th; a start on
+    February's last day becomes the 30th; an end on the 31st becomes
+    the 30th when the (adjusted) start is the 30th/31st, otherwise the
+    1st of the next month; an end on February's last day stays unless
+    the start is also February's last day, when it becomes the 30th.
+    European method: a 31st becomes the 30th and February's last day
+    is never moved."""
+    d1, d2 = a.day, b.day
+    m1, y1, m2, y2 = a.month, a.year, b.month, b.year
+    if european:
+        d1 = min(d1, 30)
+        d2 = min(d2, 30)
+    else:
+        start_feb_last = _is_feb_last(a)
+        if d1 == 31 or start_feb_last:
+            d1 = 30
+        if _is_feb_last(b) and start_feb_last:
+            d2 = 30
+        elif d2 == 31:
+            if d1 < 30:
+                d2 = 1
+                m2 += 1
+                if m2 == 13:
+                    m2, y2 = 1, y2 + 1
+            else:
+                d2 = 30
+    return float((y2 - y1) * 360 + (m2 - m1) * 30 + (d2 - d1))
+
+
+def _yearfrac(a: "_date_dt.date", b: "_date_dt.date",
+              basis: int) -> object:
+    """YEARFRAC bases 0-4 (Excel semantics). Basis 1 is actual/actual
+    computed by calendar-year segments (each segment's days over that
+    year's length), which matches Excel for single-year spans and
+    stays exact across year boundaries."""
+    if b < a:
+        return NUM
+    if basis == 0:
+        return _days360(a, b) / 360.0
+    if basis == 4:
+        return _days360(a, b, european=True) / 360.0
+    actual = float((b - a).days)
+    if basis == 2:
+        return actual / 360.0
+    if basis == 3:
+        return actual / 365.0
+    if basis == 1:
+        total = 0.0
+        d = a
+        while d < b:
+            nxt = min(b, _date_dt.date(d.year + 1, 1, 1))
+            year_days = (_date_dt.date(d.year + 1, 1, 1)
+                         - _date_dt.date(d.year, 1, 1)).days
+            total += (nxt - d).days / year_days
+            d = nxt
+        return total
+    return NUM
+
+
 def _time_seconds(v: object) -> object:
     """Serial -> seconds since midnight (0..86399), or an ExcelError.
     The date part is discarded, as in Excel's HOUR/MINUTE/SECOND; a
@@ -1144,6 +1210,39 @@ class Evaluator:
             if isinstance(b, ExcelError):
                 return b
             return _datedif(a, b, args[2])  # type: ignore[arg-type]
+        if name == "DAYS360":
+            if len(args) not in (2, 3):
+                return VALUE
+            a, b = _serial_to_date(args[0]), _serial_to_date(args[1])
+            if isinstance(a, ExcelError):
+                return a
+            if isinstance(b, ExcelError):
+                return b
+            european = False
+            if len(args) == 3:
+                if isinstance(args[2], bool):
+                    european = args[2]
+                elif _is_num(args[2]):
+                    european = float(args[2]) != 0.0  # type: ignore[arg-type]
+                else:
+                    return VALUE
+            return _days360(a, b, european)  # type: ignore[arg-type]
+        if name == "YEARFRAC":
+            if len(args) not in (2, 3):
+                return VALUE
+            a, b = _serial_to_date(args[0]), _serial_to_date(args[1])
+            if isinstance(a, ExcelError):
+                return a
+            if isinstance(b, ExcelError):
+                return b
+            basis = 0
+            if len(args) == 3:
+                if not _is_num(args[2]):
+                    return VALUE
+                basis = int(args[2])  # type: ignore[arg-type]
+            if basis < 0 or basis > 4:
+                return NUM
+            return _yearfrac(a, b, basis)  # type: ignore[arg-type]
         if name == "TIME":
             # TIME(hour, minute, second) — each argument truncates to
             # an integer and overflow rolls forward (TIME(0,90,0) is

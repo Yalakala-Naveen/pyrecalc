@@ -38,6 +38,13 @@ pyrecalc value model.xlsx "Outputs!C2"
   SUBSTITUTE, REPLACE, FIND, SEARCH, EXACT, REPT, LEN, UPPER, LOWER,
   LEFT, RIGHT, MID, TRIM, PROPER, VALUE, TEXT, LARGE, SMALL,
   DATE, YEAR, MONTH, DAY, EDATE, EOMONTH, WEEKDAY, DATEDIF,
+  DAYS360 and YEARFRAC (30/360 and actual date-fraction math:
+  DAYS360 takes the US/NASD method by default — a 31st and a
+  February-last-day start become the 30th — and the European method
+  on TRUE, which never moves February's last day; YEARFRAC bases
+  0–4, where basis 0/4 are the two 30/360 methods over 360, basis 1
+  is actual/actual by calendar-year segments, and a reversed range
+  or an out-of-range basis is #NUM!),
   NETWORKDAYS and WORKDAY (Mon–Fri working-day math with an optional
   holidays range; reversed NETWORKDAYS ranges count negative, as in
   Excel), plus NETWORKDAYS.INTL and WORKDAY.INTL (the weekend is an

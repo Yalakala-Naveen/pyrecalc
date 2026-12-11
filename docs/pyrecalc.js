@@ -226,6 +226,45 @@
     if (u === "MD") return Math.round((b - shiftMonths(a, monthsTotal)) / DAY_MS);
     return VALUE;
   }
+  function isFebLast(d) {
+    return d.getUTCMonth() === 1
+      && new Date(d.getTime() + DAY_MS).getUTCMonth() === 2;
+  }
+  function days360(a, b, european) {
+    let d1 = a.getUTCDate(), d2 = b.getUTCDate();
+    let m1 = a.getUTCMonth() + 1, y1 = a.getUTCFullYear();
+    let m2 = b.getUTCMonth() + 1, y2 = b.getUTCFullYear();
+    if (european) { d1 = Math.min(d1, 30); d2 = Math.min(d2, 30); }
+    else {
+      const startFebLast = isFebLast(a);
+      if (d1 === 31 || startFebLast) d1 = 30;
+      if (isFebLast(b) && startFebLast) d2 = 30;
+      else if (d2 === 31) {
+        if (d1 < 30) { d2 = 1; m2 += 1; if (m2 === 13) { m2 = 1; y2 += 1; } }
+        else d2 = 30;
+      }
+    }
+    return (y2 - y1) * 360 + (m2 - m1) * 30 + (d2 - d1);
+  }
+  function yearfrac(a, b, basis) {
+    if (b < a) return NUM;
+    if (basis === 0) return days360(a, b, false) / 360;
+    if (basis === 4) return days360(a, b, true) / 360;
+    const actual = Math.round((b - a) / DAY_MS);
+    if (basis === 2) return actual / 360;
+    if (basis === 3) return actual / 365;
+    if (basis === 1) {
+      let total = 0, d = a;
+      while (d < b) {
+        const nxt = new Date(Math.min(b.getTime(), Date.UTC(d.getUTCFullYear() + 1, 0, 1)));
+        const yearDays = Math.round((Date.UTC(d.getUTCFullYear() + 1, 0, 1) - Date.UTC(d.getUTCFullYear(), 0, 1)) / DAY_MS);
+        total += Math.round((nxt - d) / DAY_MS) / yearDays;
+        d = nxt;
+      }
+      return total;
+    }
+    return NUM;
+  }
   function holidaySerials(values) {
     const out = new Set();
     for (const v of values) {
@@ -695,6 +734,32 @@
         if (isErr(a)) return a;
         if (isErr(b)) return b;
         return datedif(a, b, args[2]);
+      }
+      case "DAYS360": {
+        if (![2, 3].includes(args.length)) return VALUE;
+        const a = serialToDate(args[0]), b = serialToDate(args[1]);
+        if (isErr(a)) return a;
+        if (isErr(b)) return b;
+        let european = false;
+        if (args.length === 3) {
+          if (typeof args[2] === "boolean") european = args[2];
+          else if (isNum(args[2])) european = args[2] !== 0;
+          else return VALUE;
+        }
+        return days360(a, b, european);
+      }
+      case "YEARFRAC": {
+        if (![2, 3].includes(args.length)) return VALUE;
+        const a = serialToDate(args[0]), b = serialToDate(args[1]);
+        if (isErr(a)) return a;
+        if (isErr(b)) return b;
+        let basis = 0;
+        if (args.length === 3) {
+          if (!isNum(args[2])) return VALUE;
+          basis = Math.trunc(args[2]);
+        }
+        if (basis < 0 || basis > 4) return NUM;
+        return yearfrac(a, b, basis);
       }
       case "TIME": {
         if (args.length !== 3 || !args.every(isNum)) return VALUE;
