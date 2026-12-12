@@ -45,6 +45,13 @@ pyrecalc value model.xlsx "Outputs!C2"
   0–4, where basis 0/4 are the two 30/360 methods over 360, basis 1
   is actual/actual by calendar-year segments, and a reversed range
   or an out-of-range basis is #NUM!),
+  COUPNUM, COUPDAYS, COUPDAYBS, COUPDAYSNC, COUPNCD and COUPPCD
+  (bond coupon-date math: coupon dates step back from maturity by
+  12/frequency months; basis 1 counts actual days and COUPDAYS is
+  the period's actual length, other bases count 30/360 — European
+  on basis 4 — with COUPDAYS at 360/frequency; settlement at or
+  after maturity, a frequency outside 1/2/4, or a basis outside
+  0-4 is #NUM!),
   NETWORKDAYS and WORKDAY (Mon–Fri working-day math with an optional
   holidays range; reversed NETWORKDAYS ranges count negative, as in
   Excel), plus NETWORKDAYS.INTL and WORKDAY.INTL (the weekend is an

@@ -265,6 +265,39 @@
     }
     return NUM;
   }
+  function couponPeriod(settle, maturity, freq) {
+    const step = 12 / freq;
+    let nxt = maturity, count = 0;
+    while (nxt > settle) {
+      count += 1;
+      const prev = shiftMonths(maturity, -step * count);
+      if (prev <= settle) return [prev, nxt, count];
+      nxt = prev;
+    }
+    return [maturity, maturity, 0];
+  }
+  function coup(settle, maturity, freq, basis, kind) {
+    if (maturity <= settle || ![1, 2, 4].includes(freq) || basis < 0 || basis > 4) return NUM;
+    const [prev, nxt, count] = couponPeriod(settle, maturity, freq);
+    if (kind === "COUPNUM") return count;
+    if (kind === "COUPPCD") return dateToSerial(prev);
+    if (kind === "COUPNCD") return dateToSerial(nxt);
+    let period, bs, nc;
+    if (basis === 1) {
+      period = Math.round((nxt - prev) / DAY_MS);
+      bs = Math.round((settle - prev) / DAY_MS);
+      nc = Math.round((nxt - settle) / DAY_MS);
+    } else {
+      const euro = basis === 4;
+      period = 360 / freq;
+      bs = days360(prev, settle, euro);
+      nc = days360(settle, nxt, euro);
+    }
+    if (kind === "COUPDAYS") return period;
+    if (kind === "COUPDAYBS") return bs;
+    if (kind === "COUPDAYSNC") return nc;
+    return VALUE;
+  }
   function holidaySerials(values) {
     const out = new Set();
     for (const v of values) {
@@ -760,6 +793,16 @@
         }
         if (basis < 0 || basis > 4) return NUM;
         return yearfrac(a, b, basis);
+      }
+      case "COUPNUM": case "COUPDAYS": case "COUPDAYBS": case "COUPDAYSNC": case "COUPNCD": case "COUPPCD": {
+        if (![3, 4].includes(args.length)) return VALUE;
+        const settle = serialToDate(args[0]), maturity = serialToDate(args[1]);
+        if (isErr(settle)) return settle;
+        if (isErr(maturity)) return maturity;
+        if (!isNum(args[2])) return VALUE;
+        let basis = 0;
+        if (args.length === 4) { if (!isNum(args[3])) return VALUE; basis = Math.trunc(args[3]); }
+        return coup(settle, maturity, Math.trunc(args[2]), basis, name);
       }
       case "TIME": {
         if (args.length !== 3 || !args.every(isNum)) return VALUE;

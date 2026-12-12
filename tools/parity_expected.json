@@ -866,5 +866,53 @@
  {
   "formula": "YEARFRAC(DATE(2023,1,1),DATE(2023,7,1),5)",
   "python": "#NUM!"
+ },
+ {
+  "formula": "COUPDAYBS(DATE(2007,1,25),DATE(2008,11,15),2,1)",
+  "python": "71"
+ },
+ {
+  "formula": "COUPDAYS(DATE(2007,1,25),DATE(2008,11,15),2,1)",
+  "python": "181"
+ },
+ {
+  "formula": "COUPDAYSNC(DATE(2007,1,25),DATE(2008,11,15),2,1)",
+  "python": "110"
+ },
+ {
+  "formula": "COUPNUM(DATE(2007,1,25),DATE(2008,11,15),2,1)",
+  "python": "4"
+ },
+ {
+  "formula": "COUPNCD(DATE(2007,1,25),DATE(2008,11,15),2,1)",
+  "python": "39217"
+ },
+ {
+  "formula": "COUPPCD(DATE(2007,1,25),DATE(2008,11,15),2,1)",
+  "python": "39036"
+ },
+ {
+  "formula": "COUPDAYBS(DATE(2007,1,25),DATE(2008,11,15),2,0)",
+  "python": "70"
+ },
+ {
+  "formula": "COUPDAYS(DATE(2007,1,25),DATE(2008,11,15),2,0)",
+  "python": "180"
+ },
+ {
+  "formula": "COUPDAYSNC(DATE(2007,1,25),DATE(2008,11,15),2,0)",
+  "python": "110"
+ },
+ {
+  "formula": "COUPDAYBS(DATE(2007,5,15),DATE(2008,11,15),2,1)",
+  "python": "0"
+ },
+ {
+  "formula": "COUPNUM(DATE(2007,5,15),DATE(2008,11,15),2,1)",
+  "python": "3"
+ },
+ {
+  "formula": "COUPNUM(DATE(2008,11,15),DATE(2007,1,25),2,1)",
+  "python": "#NUM!"
  }
 ]

@@ -379,6 +379,29 @@ class EvaluatorTests(unittest.TestCase):
             v("=YEARFRAC(DATE(2023,1,1),DATE(2023,7,1),5)"),
             ExcelError("#NUM!"))
 
+    def test_coup_family(self):
+        cells = {}
+        v = lambda f: self.val(f, cells)  # noqa: E731
+        s_, m_ = "DATE(2007,1,25)", "DATE(2008,11,15)"
+        # Documented Excel example shape: semiannual, basis 1 (actual)
+        self.assertEqual(v(f"=COUPDAYBS({s_},{m_},2,1)"), 71.0)
+        self.assertEqual(v(f"=COUPDAYS({s_},{m_},2,1)"), 181.0)
+        self.assertEqual(v(f"=COUPDAYSNC({s_},{m_},2,1)"), 110.0)
+        self.assertEqual(v(f"=COUPNUM({s_},{m_},2,1)"), 4.0)
+        self.assertEqual(v(f"=COUPNCD({s_},{m_},2,1)"), 39217.0)
+        self.assertEqual(v(f"=COUPPCD({s_},{m_},2,1)"), 39036.0)
+        # Basis 0 (30/360 US): period is 360/freq, counts on 30-day months
+        self.assertEqual(v(f"=COUPDAYBS({s_},{m_},2,0)"), 70.0)
+        self.assertEqual(v(f"=COUPDAYS({s_},{m_},2,0)"), 180.0)
+        self.assertEqual(v(f"=COUPDAYSNC({s_},{m_},2,0)"), 110.0)
+        # Settlement on a coupon date starts a fresh period
+        self.assertEqual(v(f"=COUPDAYBS(DATE(2007,5,15),{m_},2,1)"), 0.0)
+        self.assertEqual(v(f"=COUPNUM(DATE(2007,5,15),{m_},2,1)"), 3.0)
+        # Settlement at/after maturity, bad frequency, bad basis: #NUM!
+        self.assertEqual(v(f"=COUPNUM({m_},{s_},2,1)"), ExcelError("#NUM!"))
+        self.assertEqual(v(f"=COUPNUM({s_},{m_},3,1)"), ExcelError("#NUM!"))
+        self.assertEqual(v(f"=COUPNUM({s_},{m_},2,5)"), ExcelError("#NUM!"))
+
     def test_choose_and_offset(self):
         cells = {"A1": 10, "A2": 20, "A3": 30,
                  "B1": 4, "B2": 5, "B3": 6}

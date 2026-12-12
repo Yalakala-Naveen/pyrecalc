@@ -327,6 +327,55 @@ def _yearfrac(a: "_date_dt.date", b: "_date_dt.date",
     return NUM
 
 
+def _coupon_period(settle, maturity, freq):
+    """(prev_coupon, next_coupon, count) for COUP* functions.
+    Coupon dates step back from maturity by 12/freq months. prev is
+    the latest coupon date <= settlement; next is the first after it;
+    count is the number of coupons in (settlement, maturity]."""
+    step = 12 // freq
+    nxt = maturity
+    count = 0
+    while nxt > settle:
+        count += 1
+        prev = _shift_months(maturity, -step * count)
+        if prev <= settle:
+            return prev, nxt, count
+        nxt = prev
+    return maturity, maturity, 0
+
+
+def _coup(settle, maturity, freq, basis, kind):
+    """COUP* family (Excel semantics). Basis 1 counts actual days;
+    bases 0/2/3 use the 30/360 US day count and basis 4 the European
+    one for the within-period counts; COUPDAYS is 360/freq except
+    under basis 1, where it is the period's actual length."""
+    if maturity <= settle or freq not in (1, 2, 4) or basis < 0 or basis > 4:
+        return NUM
+    prev, nxt, count = _coupon_period(settle, maturity, freq)
+    if kind == "COUPNUM":
+        return float(count)
+    if kind == "COUPPCD":
+        return _date_to_serial(prev)
+    if kind == "COUPNCD":
+        return _date_to_serial(nxt)
+    if basis == 1:
+        period = float((nxt - prev).days)
+        bs = float((settle - prev).days)
+        nc = float((nxt - settle).days)
+    else:
+        euro = basis == 4
+        period = 360.0 / freq
+        bs = _days360(prev, settle, euro)
+        nc = _days360(settle, nxt, euro)
+    if kind == "COUPDAYS":
+        return period
+    if kind == "COUPDAYBS":
+        return bs
+    if kind == "COUPDAYSNC":
+        return nc
+    return VALUE
+
+
 def _time_seconds(v: object) -> object:
     """Serial -> seconds since midnight (0..86399), or an ExcelError.
     The date part is discarded, as in Excel's HOUR/MINUTE/SECOND; a
@@ -1243,6 +1292,24 @@ class Evaluator:
             if basis < 0 or basis > 4:
                 return NUM
             return _yearfrac(a, b, basis)  # type: ignore[arg-type]
+        if name in ("COUPNUM", "COUPDAYS", "COUPDAYBS", "COUPDAYSNC",
+                    "COUPNCD", "COUPPCD"):
+            if len(args) not in (3, 4):
+                return VALUE
+            settle, maturity = _serial_to_date(args[0]), _serial_to_date(args[1])
+            if isinstance(settle, ExcelError):
+                return settle
+            if isinstance(maturity, ExcelError):
+                return maturity
+            if not _is_num(args[2]):
+                return VALUE
+            freq = int(args[2])  # type: ignore[arg-type]
+            basis = 0
+            if len(args) == 4:
+                if not _is_num(args[3]):
+                    return VALUE
+                basis = int(args[3])  # type: ignore[arg-type]
+            return _coup(settle, maturity, freq, basis, name)  # type: ignore[arg-type]
         if name == "TIME":
             # TIME(hour, minute, second) — each argument truncates to
             # an integer and overflow rolls forward (TIME(0,90,0) is
