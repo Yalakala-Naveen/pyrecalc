@@ -402,6 +402,27 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(v(f"=COUPNUM({s_},{m_},3,1)"), ExcelError("#NUM!"))
         self.assertEqual(v(f"=COUPNUM({s_},{m_},2,5)"), ExcelError("#NUM!"))
 
+    def test_weeknum_isoweeknum_days(self):
+        cells = {}
+        v = lambda f: self.val(f, cells)  # noqa: E731
+        # 2023-01-01 is a Sunday: week 1 under both default systems
+        self.assertEqual(v("=WEEKNUM(DATE(2023,1,1))"), 1.0)
+        self.assertEqual(v("=WEEKNUM(DATE(2023,1,8))"), 2.0)
+        self.assertEqual(v("=WEEKNUM(DATE(2023,1,2),2)"), 2.0)
+        self.assertEqual(v("=WEEKNUM(DATE(2023,1,1),17)"), 1.0)
+        # Type 21 is the ISO week; 2023-01-01 belongs to ISO 2022-W52
+        self.assertEqual(v("=WEEKNUM(DATE(2023,1,1),21)"), 52.0)
+        self.assertEqual(v("=ISOWEEKNUM(DATE(2023,1,1))"), 52.0)
+        self.assertEqual(v("=ISOWEEKNUM(DATE(2020,12,31))"), 53.0)
+        self.assertEqual(v("=ISOWEEKNUM(DATE(2021,1,1))"), 53.0)
+        self.assertEqual(v("=ISOWEEKNUM(DATE(2023,1,2))"), 1.0)
+        # Invalid return type is #NUM!, never a silent default
+        self.assertEqual(v("=WEEKNUM(DATE(2023,1,1),99)"),
+                         ExcelError("#NUM!"))
+        # DAYS(end, start) is a signed difference
+        self.assertEqual(v("=DAYS(DATE(2023,1,10),DATE(2023,1,1))"), 9.0)
+        self.assertEqual(v("=DAYS(DATE(2023,1,1),DATE(2023,1,10))"), -9.0)
+
     def test_choose_and_offset(self):
         cells = {"A1": 10, "A2": 20, "A3": 30,
                  "B1": 4, "B2": 5, "B3": 6}

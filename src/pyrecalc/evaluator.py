@@ -261,6 +261,24 @@ def _datedif(a: "_date_dt.date", b: "_date_dt.date", unit: str) -> object:
     return VALUE
 
 
+def _weeknum(d: "_date_dt.date", rtype: int) -> object:
+    """WEEKNUM (Excel semantics). Types 1/2 and 11-17: week 1 is the
+    week containing Jan 1, weeks start on the type's day (1 = Sunday,
+    2/11 = Monday, 12 = Tuesday, ..., 17 = Sunday). Type 21 is the ISO
+    week (same as ISOWEEKNUM). Any other type is #NUM!."""
+    if rtype == 21:
+        return float(d.isocalendar()[1])
+    starts = {1: 6, 2: 0, 11: 0, 12: 1, 13: 2, 14: 3, 15: 4, 16: 5, 17: 6}
+    # start weekday in Mon=0..Sun=6 form
+    if rtype not in starts:
+        return NUM
+    start = starts[rtype]
+    jan1 = _date_dt.date(d.year, 1, 1)
+    offset = (jan1.weekday() - start) % 7
+    doy = (d - jan1).days
+    return float((doy + offset) // 7 + 1)
+
+
 def _is_feb_last(d: "_date_dt.date") -> bool:
     return d.month == 2 and (d + _date_dt.timedelta(days=1)).month == 3
 
@@ -1250,6 +1268,31 @@ class Evaluator:
             if rtype == 3:
                 return float(mon0)
             return VALUE
+        if name in ("WEEKNUM", "ISOWEEKNUM"):
+            if name == "WEEKNUM" and len(args) not in (1, 2):
+                return VALUE
+            if name == "ISOWEEKNUM" and len(args) != 1:
+                return VALUE
+            dt = _serial_to_date(args[0])
+            if isinstance(dt, ExcelError):
+                return dt
+            if name == "ISOWEEKNUM":
+                return float(dt.isocalendar()[1])  # type: ignore[attr-defined]
+            rtype = 1
+            if len(args) == 2:
+                if not _is_num(args[1]):
+                    return VALUE
+                rtype = int(args[1])  # type: ignore[arg-type]
+            return _weeknum(dt, rtype)  # type: ignore[arg-type]
+        if name == "DAYS":
+            if len(args) != 2:
+                return VALUE
+            a, b = _serial_to_date(args[0]), _serial_to_date(args[1])
+            if isinstance(a, ExcelError):
+                return a
+            if isinstance(b, ExcelError):
+                return b
+            return float((a - b).days)  # type: ignore[operator]
         if name == "DATEDIF":
             if len(args) != 3 or not isinstance(args[2], str):
                 return VALUE

@@ -37,7 +37,8 @@ pyrecalc value model.xlsx "Outputs!C2"
   OR, NOT, CONCAT, CONCATENATE, TEXTJOIN, TEXTBEFORE, TEXTAFTER,
   SUBSTITUTE, REPLACE, FIND, SEARCH, EXACT, REPT, LEN, UPPER, LOWER,
   LEFT, RIGHT, MID, TRIM, PROPER, VALUE, TEXT, LARGE, SMALL,
-  DATE, YEAR, MONTH, DAY, EDATE, EOMONTH, WEEKDAY, DATEDIF,
+  DATE, YEAR, MONTH, DAY, EDATE, EOMONTH, WEEKDAY, WEEKNUM,
+  ISOWEEKNUM, DAYS, DATEDIF,
   DAYS360 and YEARFRAC (30/360 and actual date-fraction math:
   DAYS360 takes the US/NASD method by default — a 31st and a
   February-last-day start become the 30th — and the European method
@@ -52,6 +53,11 @@ pyrecalc value model.xlsx "Outputs!C2"
   on basis 4 — with COUPDAYS at 360/frequency; settlement at or
   after maturity, a frequency outside 1/2/4, or a basis outside
   0-4 is #NUM!),
+  WEEKNUM / ISOWEEKNUM / DAYS (week numbering: WEEKNUM types 1/2 and
+  11-17 count week 1 as the week containing Jan 1 starting on the
+  type's weekday, type 21 is the ISO week — the same value
+  ISOWEEKNUM returns; an invalid WEEKNUM type is #NUM!, never a
+  silent default; DAYS(end, start) is the signed day difference),
   NETWORKDAYS and WORKDAY (Mon–Fri working-day math with an optional
   holidays range; reversed NETWORKDAYS ranges count negative, as in
   Excel), plus NETWORKDAYS.INTL and WORKDAY.INTL (the weekend is an

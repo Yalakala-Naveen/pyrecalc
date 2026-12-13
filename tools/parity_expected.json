@@ -914,5 +914,53 @@
  {
   "formula": "COUPNUM(DATE(2008,11,15),DATE(2007,1,25),2,1)",
   "python": "#NUM!"
+ },
+ {
+  "formula": "WEEKNUM(DATE(2023,1,1))",
+  "python": "1"
+ },
+ {
+  "formula": "WEEKNUM(DATE(2023,1,8))",
+  "python": "2"
+ },
+ {
+  "formula": "WEEKNUM(DATE(2023,1,2),2)",
+  "python": "2"
+ },
+ {
+  "formula": "WEEKNUM(DATE(2023,1,1),17)",
+  "python": "1"
+ },
+ {
+  "formula": "WEEKNUM(DATE(2023,1,1),21)",
+  "python": "52"
+ },
+ {
+  "formula": "WEEKNUM(DATE(2023,1,1),99)",
+  "python": "#NUM!"
+ },
+ {
+  "formula": "ISOWEEKNUM(DATE(2023,1,1))",
+  "python": "52"
+ },
+ {
+  "formula": "ISOWEEKNUM(DATE(2020,12,31))",
+  "python": "53"
+ },
+ {
+  "formula": "ISOWEEKNUM(DATE(2021,1,1))",
+  "python": "53"
+ },
+ {
+  "formula": "ISOWEEKNUM(DATE(2023,1,2))",
+  "python": "1"
+ },
+ {
+  "formula": "DAYS(DATE(2023,1,10),DATE(2023,1,1))",
+  "python": "9"
+ },
+ {
+  "formula": "DAYS(DATE(2023,1,1),DATE(2023,1,10))",
+  "python": "-9"
  }
 ]

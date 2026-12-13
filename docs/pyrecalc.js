@@ -226,6 +226,25 @@
     if (u === "MD") return Math.round((b - shiftMonths(a, monthsTotal)) / DAY_MS);
     return VALUE;
   }
+  function weeknum(d, rtype) {
+    if (rtype === 21) {
+      const thu = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+      const day = (thu.getUTCDay() + 6) % 7;
+      thu.setUTCDate(thu.getUTCDate() - day + 3);
+      const firstThu = new Date(Date.UTC(thu.getUTCFullYear(), 0, 4));
+      const fday = (firstThu.getUTCDay() + 6) % 7;
+      firstThu.setUTCDate(firstThu.getUTCDate() - fday + 3);
+      return 1 + Math.round((thu - firstThu) / (7 * DAY_MS));
+    }
+    const starts = {1: 6, 2: 0, 11: 0, 12: 1, 13: 2, 14: 3, 15: 4, 16: 5, 17: 6};
+    if (!(rtype in starts)) return NUM;
+    const jan1 = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    const janMon0 = (jan1.getUTCDay() + 6) % 7;
+    const offset = (janMon0 - starts[rtype] + 7) % 7;
+    const doy = Math.round((d - jan1) / DAY_MS);
+    return Math.floor((doy + offset) / 7) + 1;
+  }
+  function isoWeek(d) { return weeknum(d, 21); }
   function isFebLast(d) {
     return d.getUTCMonth() === 1
       && new Date(d.getTime() + DAY_MS).getUTCMonth() === 2;
@@ -760,6 +779,26 @@
         if (rtype === 2) return mon0 + 1;
         if (rtype === 3) return mon0;
         return VALUE;
+      }
+      case "WEEKNUM": case "ISOWEEKNUM": {
+        if (name === "WEEKNUM" && ![1, 2].includes(args.length)) return VALUE;
+        if (name === "ISOWEEKNUM" && args.length !== 1) return VALUE;
+        const dt = serialToDate(args[0]);
+        if (isErr(dt)) return dt;
+        if (name === "ISOWEEKNUM") return isoWeek(dt);
+        let rtype = 1;
+        if (args.length === 2) {
+          if (!isNum(args[1])) return VALUE;
+          rtype = Math.trunc(args[1]);
+        }
+        return weeknum(dt, rtype);
+      }
+      case "DAYS": {
+        if (args.length !== 2) return VALUE;
+        const a = serialToDate(args[0]), b = serialToDate(args[1]);
+        if (isErr(a)) return a;
+        if (isErr(b)) return b;
+        return Math.round((a - b) / DAY_MS);
       }
       case "DATEDIF": {
         if (args.length !== 3 || typeof args[2] !== "string") return VALUE;
