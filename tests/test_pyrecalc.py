@@ -423,6 +423,42 @@ class EvaluatorTests(unittest.TestCase):
         self.assertEqual(v("=DAYS(DATE(2023,1,10),DATE(2023,1,1))"), 9.0)
         self.assertEqual(v("=DAYS(DATE(2023,1,1),DATE(2023,1,10))"), -9.0)
 
+    def test_median_percentile_quartile_rank(self):
+        cells = {"A1": 10, "A2": 20, "A3": 30,
+                 "B1": 4, "B2": 5, "B3": 6}
+        v = lambda f: self.val(f, cells)  # noqa: E731
+        # MEDIAN: middle value, or the mean of the two middle values
+        self.assertEqual(v("=MEDIAN(A1:A3)"), 20.0)
+        self.assertEqual(v("=MEDIAN(A1:B3)"), 8.0)
+        self.assertEqual(v("=MEDIAN(C1:C3)"), ExcelError("#NUM!"))
+        # PERCENTILE.INC interpolates on rank k*(n-1); PERCENTILE is its alias
+        self.assertEqual(v("=PERCENTILE.INC(A1:A3,0.5)"), 20.0)
+        self.assertEqual(v("=PERCENTILE(A1:A3,0.25)"), 15.0)
+        self.assertEqual(v("=PERCENTILE.INC(A1:A3,0)"), 10.0)
+        self.assertEqual(v("=PERCENTILE.INC(A1:A3,1)"), 30.0)
+        self.assertEqual(v("=PERCENTILE.INC(A1:A3,1.5)"), ExcelError("#NUM!"))
+        # PERCENTILE.EXC interpolates on rank k*(n+1); outside 1..n is #NUM!
+        self.assertEqual(v("=PERCENTILE.EXC(A1:A3,0.5)"), 20.0)
+        self.assertEqual(v("=PERCENTILE.EXC(A1:A3,0.25)"), 10.0)
+        self.assertEqual(v("=PERCENTILE.EXC(A1:A3,0.1)"), ExcelError("#NUM!"))
+        self.assertEqual(v("=PERCENTILE.EXC(A1:A3,1)"), ExcelError("#NUM!"))
+        # QUARTILE.INC quart 0..4, QUARTILE.EXC quart 1..3 only
+        self.assertEqual(v("=QUARTILE.INC(A1:A3,2)"), 20.0)
+        self.assertEqual(v("=QUARTILE(A1:A3,1)"), 15.0)
+        self.assertEqual(v("=QUARTILE.INC(A1:A3,5)"), ExcelError("#NUM!"))
+        self.assertEqual(v("=QUARTILE.EXC(A1:A3,1)"), 10.0)
+        self.assertEqual(v("=QUARTILE.EXC(A1:A3,0)"), ExcelError("#NUM!"))
+        # RANK: largest-first by default; ties take the top rank under
+        # RANK.EQ and the mean rank under RANK.AVG; ascending on order 1
+        self.assertEqual(v("=RANK.EQ(20,A1:A3)"), 2.0)
+        self.assertEqual(v("=RANK(30,A1:A3)"), 1.0)
+        self.assertEqual(v("=RANK.EQ(10,A1:A3,1)"), 1.0)
+        self.assertEqual(v("=RANK.EQ(25,A1:A3)"), ExcelError("#N/A"))
+        tie = {"A1": 10, "A2": 20, "A3": 20, "A4": 40}
+        vt = lambda f: self.val(f, tie)  # noqa: E731
+        self.assertEqual(vt("=RANK.EQ(20,A1:A4)"), 2.0)
+        self.assertEqual(vt("=RANK.AVG(20,A1:A4)"), 2.5)
+
     def test_choose_and_offset(self):
         cells = {"A1": 10, "A2": 20, "A3": 30,
                  "B1": 4, "B2": 5, "B3": 6}

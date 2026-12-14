@@ -37,6 +37,13 @@ pyrecalc value model.xlsx "Outputs!C2"
   OR, NOT, CONCAT, CONCATENATE, TEXTJOIN, TEXTBEFORE, TEXTAFTER,
   SUBSTITUTE, REPLACE, FIND, SEARCH, EXACT, REPT, LEN, UPPER, LOWER,
   LEFT, RIGHT, MID, TRIM, PROPER, VALUE, TEXT, LARGE, SMALL,
+  MEDIAN, PERCENTILE.INC, PERCENTILE.EXC, QUARTILE.INC, QUARTILE.EXC,
+  RANK.EQ and RANK.AVG (distribution statistics: PERCENTILE.INC
+  interpolates on rank k*(n-1) and PERCENTILE.EXC on k*(n+1), #NUM!
+  when the EXC rank falls outside the data; the legacy PERCENTILE,
+  QUARTILE and RANK names work as aliases; RANK.EQ gives ties the top
+  rank, RANK.AVG the mean rank, and a ranked number missing from the
+  range is #N/A),
   DATE, YEAR, MONTH, DAY, EDATE, EOMONTH, WEEKDAY, WEEKNUM,
   ISOWEEKNUM, DAYS, DATEDIF,
   DAYS360 and YEARFRAC (30/360 and actual date-fraction math:

@@ -1205,6 +1205,73 @@ class Evaluator:
                 return NUM
             vals.sort(reverse=name == "LARGE")
             return vals[k - 1]
+        if name == "MEDIAN":
+            # MEDIAN — the middle number (mean of the two middle
+            # numbers for an even count); text/blanks ignored. No
+            # numbers is #NUM!, as in Excel.
+            if not nums:
+                return NUM
+            s = sorted(nums)
+            n = len(s)
+            return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
+        if name in ("PERCENTILE.INC", "PERCENTILE", "PERCENTILE.EXC",
+                    "QUARTILE.INC", "QUARTILE", "QUARTILE.EXC"):
+            # Percentile/quartile over the numbers in the first
+            # argument only (text/blanks ignored). INC interpolates on
+            # rank k*(n-1); EXC on rank k*(n+1) and is #NUM! when that
+            # rank falls outside 1..n. QUARTILE maps quart 0..4 (INC)
+            # or 1..3 (EXC) to k = quart/4; a bad quart or k is #NUM!.
+            if len(args) != 2 or not _is_num(args[1]):
+                return VALUE
+            vals = sorted(float(v) for v in _flatten([args[0]]) if _is_num(v))
+            if not vals:
+                return NUM
+            exc = name.endswith(".EXC")
+            if name.startswith("QUARTILE"):
+                quart = int(args[1])  # type: ignore[arg-type]
+                if quart < (1 if exc else 0) or quart > (3 if exc else 4):
+                    return NUM
+                k = quart / 4
+            else:
+                k = float(args[1])  # type: ignore[arg-type]
+            n = len(vals)
+            if exc:
+                if k <= 0 or k >= 1:
+                    return NUM
+                rank = k * (n + 1)
+                if rank < 1 or rank > n:
+                    return NUM
+            else:
+                if k < 0 or k > 1:
+                    return NUM
+                rank = k * (n - 1) + 1
+            lo = int(math.floor(rank))
+            hi = int(math.ceil(rank))
+            if lo == hi:
+                return vals[lo - 1]
+            return vals[lo - 1] + (rank - lo) * (vals[hi - 1] - vals[lo - 1])
+        if name in ("RANK.EQ", "RANK", "RANK.AVG"):
+            # RANK(number, ref, [order]) — order 0/omitted ranks
+            # largest-first, any nonzero order smallest-first. The
+            # number must occur in ref (else #N/A). EQ gives ties the
+            # top rank; AVG gives ties the mean of the tied ranks.
+            if len(args) not in (2, 3) or not _is_num(args[0]):
+                return VALUE
+            if len(args) == 3 and not _is_num(args[2]):
+                return VALUE
+            target = float(args[0])  # type: ignore[arg-type]
+            vals = [float(v) for v in _flatten([args[1]]) if _is_num(v)]
+            if target not in vals:
+                return NA
+            ascending = len(args) == 3 and float(args[2]) != 0.0  # type: ignore[arg-type]
+            if ascending:
+                better = sum(1 for v in vals if v < target)
+            else:
+                better = sum(1 for v in vals if v > target)
+            ties = sum(1 for v in vals if v == target)
+            if name == "RANK.AVG":
+                return float(better + (ties + 1) / 2)
+            return float(better + 1)
         if name == "DATE":
             # DATE(year, month, day) — Excel rolls overflow months and
             # days forward (DATE(2023,13,32) = 2024-02-01); years

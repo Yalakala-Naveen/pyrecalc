@@ -962,5 +962,89 @@
  {
   "formula": "DAYS(DATE(2023,1,1),DATE(2023,1,10))",
   "python": "-9"
+ },
+ {
+  "formula": "MEDIAN(A1:A3)",
+  "python": "20"
+ },
+ {
+  "formula": "MEDIAN(A1:B3)",
+  "python": "8"
+ },
+ {
+  "formula": "MEDIAN(C1:C3)",
+  "python": "#NUM!"
+ },
+ {
+  "formula": "PERCENTILE.INC(A1:A3,0.5)",
+  "python": "20"
+ },
+ {
+  "formula": "PERCENTILE(A1:A3,0.25)",
+  "python": "15"
+ },
+ {
+  "formula": "PERCENTILE.INC(A1:A3,0)",
+  "python": "10"
+ },
+ {
+  "formula": "PERCENTILE.INC(A1:A3,1)",
+  "python": "30"
+ },
+ {
+  "formula": "PERCENTILE.INC(A1:A3,1.5)",
+  "python": "#NUM!"
+ },
+ {
+  "formula": "PERCENTILE.EXC(A1:A3,0.5)",
+  "python": "20"
+ },
+ {
+  "formula": "PERCENTILE.EXC(A1:A3,0.25)",
+  "python": "10"
+ },
+ {
+  "formula": "PERCENTILE.EXC(A1:A3,0.1)",
+  "python": "#NUM!"
+ },
+ {
+  "formula": "QUARTILE.INC(A1:A3,2)",
+  "python": "20"
+ },
+ {
+  "formula": "QUARTILE(A1:A3,1)",
+  "python": "15"
+ },
+ {
+  "formula": "QUARTILE.INC(A1:A3,5)",
+  "python": "#NUM!"
+ },
+ {
+  "formula": "QUARTILE.EXC(A1:A3,1)",
+  "python": "10"
+ },
+ {
+  "formula": "QUARTILE.EXC(A1:A3,0)",
+  "python": "#NUM!"
+ },
+ {
+  "formula": "RANK.EQ(20,A1:A3)",
+  "python": "2"
+ },
+ {
+  "formula": "RANK(30,A1:A3)",
+  "python": "1"
+ },
+ {
+  "formula": "RANK.EQ(10,A1:A3,1)",
+  "python": "1"
+ },
+ {
+  "formula": "RANK.EQ(25,A1:A3)",
+  "python": "#N/A"
+ },
+ {
+  "formula": "RANK.AVG(20,A1:A3)",
+  "python": "2"
  }
 ]

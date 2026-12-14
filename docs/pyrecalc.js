@@ -733,6 +733,48 @@
         vals.sort((a, b) => name === "LARGE" ? b - a : a - b);
         return vals[k - 1];
       }
+      case "MEDIAN": {
+        if (!nums.length) return NUM;
+        const s = [...nums].sort((a, b) => a - b);
+        const n = s.length;
+        return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+      }
+      case "PERCENTILE.INC": case "PERCENTILE": case "PERCENTILE.EXC":
+      case "QUARTILE.INC": case "QUARTILE": case "QUARTILE.EXC": {
+        if (args.length !== 2 || !isNum(args[1])) return VALUE;
+        const vals = flatten([args[0]]).filter(isNum).sort((a, b) => a - b);
+        if (!vals.length) return NUM;
+        const exc = name.endsWith(".EXC");
+        let k;
+        if (name.startsWith("QUARTILE")) {
+          const quart = Math.trunc(args[1]);
+          if (quart < (exc ? 1 : 0) || quart > (exc ? 3 : 4)) return NUM;
+          k = quart / 4;
+        } else k = args[1];
+        const n = vals.length;
+        let rank;
+        if (exc) {
+          if (k <= 0 || k >= 1) return NUM;
+          rank = k * (n + 1);
+          if (rank < 1 || rank > n) return NUM;
+        } else {
+          if (k < 0 || k > 1) return NUM;
+          rank = k * (n - 1) + 1;
+        }
+        const lo = Math.floor(rank), hi = Math.ceil(rank);
+        return lo === hi ? vals[lo - 1] : vals[lo - 1] + (rank - lo) * (vals[hi - 1] - vals[lo - 1]);
+      }
+      case "RANK.EQ": case "RANK": case "RANK.AVG": {
+        if (![2, 3].includes(args.length) || !isNum(args[0])) return VALUE;
+        if (args.length === 3 && !isNum(args[2])) return VALUE;
+        const target = args[0];
+        const vals = flatten([args[1]]).filter(isNum);
+        if (!vals.includes(target)) return NA;
+        const ascending = args.length === 3 && args[2] !== 0;
+        const better = vals.filter((v) => ascending ? v < target : v > target).length;
+        const ties = vals.filter((v) => v === target).length;
+        return name === "RANK.AVG" ? better + (ties + 1) / 2 : better + 1;
+      }
       case "DATE": {
         if (args.length !== 3 || !args.every(isNum)) return VALUE;
         let [y, m, d] = args.map(Math.trunc);
